@@ -1824,17 +1824,12 @@ const OPC_TELA={
   audio:{systemAudio:"include",suppressLocalAudioPlayback:false,echoCancellation:false,noiseSuppression:false,autoGainControl:false},
   systemAudio:"include",selfBrowserSurface:"include",surfaceSwitching:"include",monitorTypeSurfaces:"include",preferCurrentTab:false
 };
-/* qual microfone usar. O headset no conector combinado da Realtek recebe por fio o som que vai para o fone
-   (medido 04/12: mesmo volume do sistema, correlação 0,98) e vira eco na gravação; nesse caso o automático
-   prefere o grupo de microfones do notebook (com cancelamento "all": vazamento -85 dB). */
+/* qual microfone usar: o salvo no menu ⋯ › Microfone…, senão o padrão do Windows. O vazamento do fone
+   no headset Realtek (medido 04/12) é cortado pelo redutor, que usa o som do computador como referência. */
 const CHAVE_MIC="pedidos.mic";
-const vazaPorFio=l=>/headset/i.test(l)&&/realtek/i.test(l);
-const ehGrupo=l=>/grupo de microfones|microphone array|matriz de microfones|conjunto de microfones/i.test(l);
 async function micEscolhido(){
   try{ const ds=(await navigator.mediaDevices.enumerateDevices()).filter(d=>d.kind==="audioinput"&&d.deviceId);
     const salvo=localStorage.getItem(CHAVE_MIC); if(salvo && ds.some(d=>d.deviceId===salvo)) return salvo;
-    const pad=ds.find(d=>d.deviceId==="default"), grupo=ds.find(d=>ehGrupo(d.label));
-    if(pad && grupo && vazaPorFio(pad.label)) return grupo.deviceId;
   }catch{}
   return null;
 }
@@ -1848,7 +1843,7 @@ async function menuMic(){
   abrirCtx(r.right-280,r.bottom+4,[{titulo:"Microfone da gravação"},
     {t:"Automático ("+nomeAuto+")",ic:I.mic,ok:!salvo,fn:()=>{ localStorage.removeItem(CHAVE_MIC); aviso("Microfone automático") }},
     {t:"Sem microfone (só o som do computador)",ic:I.mic,ok:salvo==="nenhum",fn:()=>{ localStorage.setItem(CHAVE_MIC,"nenhum"); aviso("Gravações sem microfone") }},
-    ...lista.map(d=>({t:d.label+(vazaPorFio(d.label)?" — pode gerar eco":""),ic:"",ok:salvo===d.deviceId,fn:()=>{ localStorage.setItem(CHAVE_MIC,d.deviceId); aviso("Microfone: "+d.label) }}))]);
+    ...lista.map(d=>({t:d.label,ic:"",ok:salvo===d.deviceId,fn:()=>{ localStorage.setItem(CHAVE_MIC,d.deviceId); aviso("Microfone: "+d.label) }}))]);
 }
 /* microfone: redutor de ruído espectral (tira o chiado contínuo, inclusive durante a fala)
    + porta que silencia entre as falas. Roda em AudioWorklet quando o navegador deixa e,
@@ -1885,14 +1880,14 @@ class Redutor{
       if(this.ps[b]>1e-14 && this.ps[b]<this.ruido[b]) this.ruido[b]=this.ps[b];
       const n=Math.max(this.ruido[b]*2.2,1e-11), post=p/n;
       const prio=0.97*this.g[b]*this.g[b]*this.post[b]+0.03*Math.max(post-1,0);
-      const g=Math.max(0.08,prio/(1+prio));
+      const g=Math.max(0.18,prio/(1+prio));
       this.g[b]=g; this.post[b]=post;
       if(b>2&&b<this.voz){ sinal+=p; fundo+=n }
       re[b]*=g; im[b]*=g; if(b>0&&b<N/2){ re[N-b]*=g; im[N-b]*=g }
     }
     if(this.quadros%40===0){ this.mins.push(this.blMin); if(this.mins.length>7) this.mins.shift(); this.blMin=new Float32Array(N/2+1).fill(Infinity);
       for(let b=0;b<=N/2;b++){ let m=Infinity; for(const v of this.mins) if(v[b]<m) m=v[b]; if(m!==Infinity) this.ruido[b]=Math.max(m,1e-12) } }
-    if(sinal>fundo*3) this.seg=Math.round(0.35*this.sr/H); else if(this.seg>0) this.seg--;
+    if(sinal>fundo*2) this.seg=Math.round(0.5*this.sr/H); else if(this.seg>0) this.seg--;
     /* som que já vem do sistema (Teams, vídeos) e vazou no microfone: abaixa o microfone enquanto ele só tiver esse vazamento */
     const eR=this.refAcc/H, eM=this.micAcc/H; this.refAcc=0; this.micAcc=0;
     this.hist[this.hi]=eR; this.hi=(this.hi+1)%this.hist.length; let rmax=0; for(const v of this.hist) if(v>rmax) rmax=v;
@@ -1901,7 +1896,7 @@ class Redutor{
       if(rcur>1e-5){ const q=eM/rcur; if(q<this.c) this.c=Math.max(this.c*0.97,q); else this.c=Math.min(this.c*1.004,4) }
       if(!(eM>1e-7 && eM>this.c*rmax*4)){ alvoD=0.04; this.ducks++ } }
     const d0=this.gd, d1=d0+(alvoD-d0)*0.5; this.gd=d1;
-    const alvo=this.quadros<20||this.seg>0?1:0.12, gp0=this.gp, gp1=gp0+(alvo-gp0)*(alvo>gp0?0.6:0.08); this.gp=gp1;
+    const alvo=this.quadros<20||this.seg>0?1:0.3, gp0=this.gp, gp1=gp0+(alvo-gp0)*(alvo>gp0?0.8:0.04); this.gp=gp1;
     const g0=gp0*d0, g1=gp1*d1;
     this.fft(re,im,true);
     for(let i=0;i<N;i++) this.acc[i]+=re[i]/N*w[i]*(g0+(g1-g0)*i/N);
@@ -1954,7 +1949,7 @@ async function comecar(pid,depoisDaPasta){
   let mic=null;
   /* echoCancellation "all": tira do microfone tudo o que sai pela caixa/fone do computador (Teams, vídeos),
      que já entra limpo pelo áudio do sistema; sem isso a fala dos outros aparece duas vezes (eco de ~200 ms) */
-  const audioMic={noiseSuppression:true,autoGainControl:true,voiceIsolation:true,channelCount:1,sampleRate:48000};
+  const audioMic={noiseSuppression:true,autoGainControl:true,voiceIsolation:false,channelCount:1,sampleRate:48000};
   const dev=await micEscolhido(); if(dev) audioMic.deviceId={exact:dev};
   if(localStorage.getItem(CHAVE_MIC)!=="nenhum") try{ mic=await navigator.mediaDevices.getUserMedia({audio:{...audioMic,echoCancellation:{ideal:"all"}}}) }
   catch{ try{ mic=await navigator.mediaDevices.getUserMedia({audio:{...audioMic,echoCancellation:true}}) }catch{} }
