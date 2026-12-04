@@ -1968,13 +1968,10 @@ async function noRedutor(ctx){
   noRedutor.vivos=(noRedutor.vivos||[]).filter(n=>{ if(n.context.state!=="closed") return true; n.onaudioprocess=null; return false }).concat(sp);
   return sp;
 }
-/* microfone sem filtros (pedido 04/12): a voz passa crua; só o CancelaFio tira o som do fone que vaza pelo fio */
-async function cadeiaMic(ctx,mic,destino,tela){
-  const src=ctx.createMediaStreamSource(mic), red=await noRedutor(ctx);
-  const junta=ctx.createChannelMerger(2); src.connect(junta,0,0);
-  if(tela && tela.getAudioTracks().length) ctx.createMediaStreamSource(tela).connect(junta,0,1);
-  junta.connect(red); red.connect(destino);
-  return red;
+/* microfone puro (pedido 04/12): vai direto para a gravação, sem nenhum efeito nem atraso */
+async function cadeiaMic(ctx,mic,destino){
+  ctx.createMediaStreamSource(mic).connect(destino);
+  return {atraso:0};
 }
 /* O microfone sai do redutor atrasado (181 ms aberto pelo arquivo, 11 ms em http) e o som do Teams que
    vaza nele (o cancelamento do Chrome só apaga o que o próprio Chrome toca) virava eco de ~190 ms.
@@ -1982,7 +1979,7 @@ async function cadeiaMic(ctx,mic,destino,tela){
 const ATRASO_MIC_EXTRA=0.012;
 async function montarAudio(ctx,tela,mic,destino,semAlinhar){
   let atraso=0, som=false;
-  if(mic && mic.getAudioTracks().length){ const red=await cadeiaMic(ctx,mic,destino,tela); atraso=semAlinhar?0:(red.atraso||0)+ATRASO_MIC_EXTRA; som=true }
+  if(mic && mic.getAudioTracks().length){ const red=await cadeiaMic(ctx,mic,destino,tela); atraso=semAlinhar||!red.atraso?0:red.atraso+ATRASO_MIC_EXTRA; som=true }
   if(tela && tela.getAudioTracks().length){ const dl=ctx.createDelay(1); dl.delayTime.value=atraso; ctx.createMediaStreamSource(tela).connect(dl); dl.connect(destino); som=true }
   montarAudio.atraso=atraso; return som;
 }
@@ -2060,7 +2057,7 @@ async function testeEco(){
   const tr=mic.getAudioTracks()[0];
   let ds=[]; try{ ds=(await navigator.mediaDevices.enumerateDevices()).map(d=>d.kind+": "+d.label) }catch{}
   const rel=await analisarEco(ch,{navegador:navigator.userAgent, microfone:tr.label, configMic:tr.getSettings?tr.getSettings():{},
-    escolha:localStorage.getItem(CHAVE_MIC)?"manual":"automático", redutor:fx?"ScriptProcessor":"AudioWorklet", atraso:(red.atraso||0)+ATRASO_MIC_EXTRA, ducks:fx?fx.ducks:null, dispositivos:ds});
+    escolha:localStorage.getItem(CHAVE_MIC)?"manual":"automático", redutor:fx?"ScriptProcessor":"AudioWorklet", atraso:red.atraso?red.atraso+ATRASO_MIC_EXTRA:0, ducks:fx?fx.ducks:null, dispositivos:ds});
   const nome="teste_eco_"+new Date().toISOString().slice(0,16).replace(/[-:T]/g,""), json=new Blob([JSON.stringify(rel,null,1)],{type:"application/json"}), w=wav3(ch,48000);
   let onde="Downloads";
   if(pasta && pastaOk){ try{ const d=await pasta.getDirectoryHandle("testes",{create:true}); await escreverArquivo(d,nome+".json",json); await escreverArquivo(d,nome+".wav",w); onde=`“${pasta.name}/testes”` }catch{ onde="Downloads" } }
