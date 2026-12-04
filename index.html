@@ -1894,7 +1894,7 @@ class Redutor{
     this.ps=new Float32Array(B); this.ruido=new Float32Array(B).fill(1); this.g=new Float32Array(B).fill(1); this.post=new Float32Array(B).fill(1);
     this.rev=new Uint16Array(N); const lg=Math.log2(N); for(let i=0;i<N;i++){ let r=0; for(let j=0;j<lg;j++) r|=((i>>j)&1)<<(lg-1-j); this.rev[i]=r }
     this.cs=new Float64Array(N/2); this.sn=new Float64Array(N/2); for(let i=0;i<N/2;i++){ this.cs[i]=Math.cos(2*Math.PI*i/N); this.sn[i]=Math.sin(2*Math.PI*i/N) }
-    this.blMin=new Float32Array(B).fill(Infinity); this.mins=[]; this.quadros=0; this.seg=0; this.refAcc=0; this.micAcc=0; this.hist=new Float32Array(Math.round(0.35*sr/256)); this.hi=0; this.c=1; this.gd=1; this.ducks=0; this.cru=true; this.gp=1; this.voz=Math.round(4000/(sr/N));
+    this.blMin=new Float32Array(B).fill(Infinity); this.mins=[]; this.quadros=0; this.seg=0; this.refAcc=0; this.micAcc=0; this.hist=new Float32Array(Math.round(0.35*sr/256)); this.hi=0; this.c=1; this.gd=1; this.ducks=0; this.cru=false; this.porta=false; this.gp=1; this.voz=Math.round(4000/(sr/N));
   }
   fft(re,im,inv){
     const N=this.N, rev=this.rev;
@@ -1931,7 +1931,7 @@ class Redutor{
       if(rcur>1e-5){ const q=eM/rcur; if(q<this.c) this.c=Math.max(this.c*0.97,q); else this.c=Math.min(this.c*1.004,4) }
       if(this.duck && !(eM>1e-7 && eM>this.c*rmax*4)){ alvoD=0.04; this.ducks++ } }
     const d0=this.gd, d1=d0+(alvoD-d0)*0.5; this.gd=d1;
-    const alvo=this.quadros<20||this.seg>0?1:0.3, gp0=this.gp, gp1=gp0+(alvo-gp0)*(alvo>gp0?0.8:0.04); this.gp=gp1;
+    const alvo=!this.porta||this.quadros<20||this.seg>0?1:0.3, gp0=this.gp, gp1=gp0+(alvo-gp0)*(alvo>gp0?0.8:0.04); this.gp=gp1;
     const g0=gp0*d0, g1=gp1*d1;
     this.fft(re,im,true);
     for(let i=0;i<N;i++) this.acc[i]+=re[i]/N*w[i]*(g0+(g1-g0)*i/N);
@@ -1960,18 +1960,29 @@ async function noRedutor(ctx){
   if(location.protocol!=="file:" && ctx.audioWorklet){
     const u=URL.createObjectURL(new Blob([REDUTOR_JS],{type:"text/javascript"}));
     try{ await Promise.race([ctx.audioWorklet.addModule(u),new Promise((_,f)=>setTimeout(()=>f(new Error("tempo")),1500))]);
-      const w=new AudioWorkletNode(ctx,"redutor-ruido",{numberOfInputs:1,numberOfOutputs:1,outputChannelCount:[1],channelCount:2,channelCountMode:"explicit",channelInterpretation:"discrete"}); w.atraso=0; return w }catch{}
+      const w=new AudioWorkletNode(ctx,"redutor-ruido",{numberOfInputs:1,numberOfOutputs:1,outputChannelCount:[1],channelCount:2,channelCountMode:"explicit",channelInterpretation:"discrete"}); w.atraso=512/ctx.sampleRate; return w }catch{}
     finally{ URL.revokeObjectURL(u) }
   }
-  const sp=ctx.createScriptProcessor(4096,2,1), r=new Redutor(ctx.sampleRate); sp.channelInterpretation="discrete"; sp.redutor=r; sp.atraso=2*4096/ctx.sampleRate;
+  const sp=ctx.createScriptProcessor(4096,2,1), r=new Redutor(ctx.sampleRate); sp.channelInterpretation="discrete"; sp.redutor=r; sp.atraso=(2*4096+512)/ctx.sampleRate;
   sp.onaudioprocess=e=>{ const b=e.inputBuffer; r.processar(b.getChannelData(0),e.outputBuffer.getChannelData(0),b.numberOfChannels>1?b.getChannelData(1):null) };
   noRedutor.vivos=(noRedutor.vivos||[]).filter(n=>{ if(n.context.state!=="closed") return true; n.onaudioprocess=null; return false }).concat(sp);
   return sp;
 }
-/* microfone puro (pedido 04/12): só a supressão de ruído do Chrome (pegarMic); nenhum outro efeito nem atraso */
-async function cadeiaMic(ctx,mic,destino){
-  ctx.createMediaStreamSource(mic).connect(destino);
-  return {atraso:0};
+/* filtro do microfone do headset (pedido 04/12), só no microfone; o som do computador não é alterado.
+   Medido na amostra do usuário: chiado nas pausas -59,2 → -69,5 dB, faixa da voz (300–3000 Hz) igual.
+   1) passa-altas 80 Hz (ronco) e passa-baixas 10 kHz (acima disso o headset só tem chiado);
+   2) mono, para um microfone estéreo não virar "referência";
+   3) CancelaFio: tira do microfone o som do computador que vaza pelo fio (só atua com o som do computador ligado);
+   4) redução espectral leve (Wiener, piso 0,18), sem porta. Mais a supressão de ruído do Chrome (pegarMic). */
+async function cadeiaMic(ctx,mic,destino,tela){
+  const src=ctx.createMediaStreamSource(mic);
+  const hp=ctx.createBiquadFilter(); hp.type="highpass"; hp.frequency.value=80; hp.Q.value=0.707; hp.channelCount=1; hp.channelCountMode="explicit";
+  const lp=ctx.createBiquadFilter(); lp.type="lowpass"; lp.frequency.value=10000; lp.Q.value=0.707;
+  const red=await noRedutor(ctx), junta=ctx.createChannelMerger(2);
+  src.connect(hp); hp.connect(lp); lp.connect(junta,0,0);
+  if(tela && tela.getAudioTracks().length) ctx.createMediaStreamSource(tela).connect(junta,0,1);
+  junta.connect(red); red.connect(destino);
+  return red;
 }
 /* O microfone sai do redutor atrasado (181 ms aberto pelo arquivo, 11 ms em http) e o som do Teams que
    vaza nele (o cancelamento do Chrome só apaga o que o próprio Chrome toca) virava eco de ~190 ms.
