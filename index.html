@@ -1825,17 +1825,12 @@ const OPC_TELA={
   audio:{systemAudio:"include",suppressLocalAudioPlayback:false,echoCancellation:false,noiseSuppression:false,autoGainControl:false},
   systemAudio:"include",selfBrowserSurface:"include",surfaceSwitching:"include",monitorTypeSurfaces:"include",preferCurrentTab:false
 };
-/* qual microfone usar. O headset no conector combinado da Realtek recebe por fio o som que vai para o fone
-   (medido 04/12: mesmo volume do sistema, correlação 0,98) e vira eco na gravação; nesse caso o automático
-   prefere o grupo de microfones do notebook (com cancelamento "all": vazamento -85 dB). */
+/* qual microfone usar: o salvo no menu ⋯ › Microfone…, senão o padrão do Windows (o headset).
+   O som do fone que vaza pelo fio do headset é tirado pelo CancelaFio. */
 const CHAVE_MIC="pedidos.mic";
-const vazaPorFio=l=>/headset/i.test(l)&&/realtek/i.test(l);
-const ehGrupo=l=>/grupo de microfones|microphone array|matriz de microfones|conjunto de microfones/i.test(l);
 async function micEscolhido(){
   try{ const ds=(await navigator.mediaDevices.enumerateDevices()).filter(d=>d.kind==="audioinput"&&d.deviceId);
     const salvo=localStorage.getItem(CHAVE_MIC); if(salvo && ds.some(d=>d.deviceId===salvo)) return salvo;
-    const pad=ds.find(d=>d.deviceId==="default"), grupo=ds.find(d=>ehGrupo(d.label));
-    if(pad && grupo && vazaPorFio(pad.label)) return grupo.deviceId;
   }catch{}
   return null;
 }
@@ -1849,11 +1844,36 @@ async function menuMic(){
   abrirCtx(r.right-280,r.bottom+4,[{titulo:"Microfone da gravação"},
     {t:"Automático ("+nomeAuto+")",ic:I.mic,ok:!salvo,fn:()=>{ localStorage.removeItem(CHAVE_MIC); aviso("Microfone automático") }},
     {t:"Sem microfone (só o som do computador)",ic:I.mic,ok:salvo==="nenhum",fn:()=>{ localStorage.setItem(CHAVE_MIC,"nenhum"); aviso("Gravações sem microfone") }},
-    ...lista.map(d=>({t:d.label+(vazaPorFio(d.label)?" — pode duplicar o Teams":""),ic:"",ok:salvo===d.deviceId,fn:()=>{ localStorage.setItem(CHAVE_MIC,d.deviceId); aviso("Microfone: "+d.label) }}))]);
+    ...lista.map(d=>({t:d.label,ic:"",ok:salvo===d.deviceId,fn:()=>{ localStorage.setItem(CHAVE_MIC,d.deviceId); aviso("Microfone: "+d.label) }}))]);
 }
 /* microfone: redutor de ruído espectral (tira o chiado contínuo, inclusive durante a fala)
    + porta que silencia entre as falas. Roda em AudioWorklet quando o navegador deixa e,
    aberto pelo arquivo (file://), num ScriptProcessor com o mesmo código. */
+/* Cancelador do vazamento por fio (headset no conector combinado recebe o som do fone, medido 04/12:
+   60% do sinal, 15 ms de atraso). Filtro adaptativo NLMS de 320 coeficientes que acha o atraso sozinho
+   (correlação a cada 2 s) e subtrai do microfone a cópia do som do computador. Medido: -40 dB após 4 s. */
+class CancelaFio{
+  constructor(sr){ this.L=320; this.R=8192; this.xb=new Float32Array(2*this.R); this.p=0; this.w=new Float32Array(this.L); this.pot=0; this.D=-1; this.mu=0.3;
+    this.dec=6; this.T=Math.round(2*sr/this.dec); this.er=new Float32Array(this.T); this.em=new Float32Array(this.T); this.ei=0; this.ar=0; this.am=0; this.ac=0; this.maxLag=Math.round(0.06*sr/this.dec); this.ultimo=-1; this.vezes=0 }
+  estimar(){ const r=this.er, m=this.em, T=this.T, ML=this.maxLag; let er=0; for(let i=0;i<T;i++) er+=r[i]*r[i]; if(er<T*1e-7) return;
+    let em=0; for(let i=0;i<T;i++) em+=m[i]*m[i]; let best=0, lag=-1;
+    for(let l=0;l<ML;l++){ let s=0; for(let i=0;i+l<T;i++) s+=r[i]*m[i+l]; const c=Math.abs(s)/Math.sqrt(er*em+1e-20); if(c>best){ best=c; lag=l } }
+    if(best<0.25) return;
+    if(Math.abs(lag-this.ultimo)<=1) this.vezes++; else { this.vezes=1; this.ultimo=lag }
+    const D=Math.max(0,lag*this.dec-96);
+    if((this.D<0 && this.vezes>=1) || (this.vezes>=2 && Math.abs(D-this.D)>48)){ this.D=D; this.w.fill(0); this.novo=true } }
+  processar(x,y,ref){ const L=this.L, R=this.R, xb=this.xb, w=this.w, n=x.length;
+    for(let i=0;i<n;i++){ const s=ref?ref[i]:0, p=this.p; xb[p]=s; xb[p+R]=s;
+      this.ar+=s; this.am+=x[i]; if(++this.ac===this.dec){ this.er[this.ei]=this.ar; this.em[this.ei]=this.am; this.ar=0; this.am=0; this.ac=0; if(++this.ei===this.T){ this.ei=0; this.estimar() } }
+      if(this.D<0){ y[i]=x[i]; this.p=(p+1)&(R-1); continue }
+      const top=p+R-this.D;
+      if(this.novo || (p&1023)===0){ let q=0; for(let k=0;k<L;k++) q+=xb[top-k]*xb[top-k]; this.pot=q; this.novo=false }
+      else { const out=xb[top-L]; this.pot+=xb[top]*xb[top]-out*out; if(this.pot<0) this.pot=0 }
+      let est=0; for(let k=0;k<L;k++) est+=w[k]*xb[top-k];
+      const e=x[i]-est; y[i]=e;
+      if(this.pot>1e-6){ const g=this.mu*e/(this.pot+L*1e-7); for(let k=0;k<L;k++) w[k]+=g*xb[top-k] }
+      this.p=(p+1)&(R-1) } }
+}
 class Redutor{
   constructor(sr){
     sr=sr||48000; this.sr=sr;
@@ -1900,7 +1920,7 @@ class Redutor{
     let alvoD=1;
     if(rmax>1e-6){ const L=this.hist.length; let rcur=0; for(let j=1;j<=6;j++){ const v=this.hist[(this.hi-j+L)%L]; if(v>rcur) rcur=v }
       if(rcur>1e-5){ const q=eM/rcur; if(q<this.c) this.c=Math.max(this.c*0.97,q); else this.c=Math.min(this.c*1.004,4) }
-      if(!(eM>1e-7 && eM>this.c*rmax*4)){ alvoD=0.04; this.ducks++ } }
+      if(this.duck && !(eM>1e-7 && eM>this.c*rmax*4)){ alvoD=0.04; this.ducks++ } }
     const d0=this.gd, d1=d0+(alvoD-d0)*0.5; this.gd=d1;
     const alvo=this.quadros<20||this.seg>0?1:0.3, gp0=this.gp, gp1=gp0+(alvo-gp0)*(alvo>gp0?0.8:0.04); this.gp=gp1;
     const g0=gp0*d0, g1=gp1*d1;
@@ -1912,6 +1932,7 @@ class Redutor{
   }
   processar(x,y,ref){
     const N=this.N, H=this.H, R=this.ring.length;
+    if(ref){ if(!this.fio) this.fio=new CancelaFio(this.sr); if(!this.lim||this.lim.length<x.length) this.lim=new Float32Array(x.length); const l=this.lim.subarray(0,x.length); this.fio.processar(x,l,ref); x=l }
     for(let i=0;i<x.length;i++){
       this.micAcc+=x[i]*x[i]; if(ref) this.refAcc+=ref[i]*ref[i];
       this.ent[N-H+this.k]=x[i]; if(++this.k===H){ this.k=0; this.quadro() }
@@ -1919,7 +1940,7 @@ class Redutor{
     }
   }
 }
-const REDUTOR_JS=Redutor.toString()+`
+const REDUTOR_JS=CancelaFio.toString()+Redutor.toString()+`
 class NoRedutor extends AudioWorkletProcessor{
   constructor(){ super(); this.r=new Redutor(sampleRate) }
   process(ins,outs){ const i=ins[0], o=outs[0]; if(!i||!i[0]){ return true } this.r.processar(i[0],o[0],i[1]); for(let c=1;c<o.length;c++) o[c].set(o[0]); return true }
@@ -1962,8 +1983,7 @@ async function pegarMic(){
   if(localStorage.getItem(CHAVE_MIC)==="nenhum") return null;
   const audioMic={noiseSuppression:true,autoGainControl:true,voiceIsolation:false,channelCount:1,sampleRate:48000};
   const dev=await micEscolhido(); if(dev) audioMic.deviceId={exact:dev};
-  try{ return await navigator.mediaDevices.getUserMedia({audio:{...audioMic,echoCancellation:{ideal:"all"}}}) }
-  catch{ try{ return await navigator.mediaDevices.getUserMedia({audio:{...audioMic,echoCancellation:true}}) }catch{ return null } }
+  try{ return await navigator.mediaDevices.getUserMedia({audio:{...audioMic,echoCancellation:true}}) }catch{ return null }
 }
 /* Teste de eco: 20 s com a mesma captura da gravação. Guarda em separado o som do computador, o microfone
    como chega do Chrome e o microfone depois do tratamento do app; mede quanto do som do computador
@@ -2047,8 +2067,6 @@ async function comecar(pid,depoisDaPasta){
   let tela;
   try{ tela=await navigator.mediaDevices.getDisplayMedia(OPC_TELA) }catch{ if(depoisDaPasta) aviso(`Pasta “${pasta.name}” pronta. Clique em “Gravar tela” para começar`,null,8000); return }
   const mic=await pegarMic();
-  /* (ver pegarMic) echoCancellation "all": tira do microfone tudo o que sai pela caixa/fone do computador (Teams, vídeos),
-     que já entra limpo pelo áudio do sistema; sem isso a fala dos outros aparece duas vezes (eco de ~200 ms) */
   const ctx=new AudioContext({sampleRate:48000}), destino=ctx.createMediaStreamDestination(); let comSom=false;
   ctx.resume().catch(()=>{});
   comSom=await montarAudio(ctx,tela,mic,destino);
