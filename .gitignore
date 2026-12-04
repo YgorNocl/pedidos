@@ -1,0 +1,7 @@
+# atalho com caminho pessoal (gere o seu com criar_atalho.ps1)
+*.lnk
+# cópias de trabalho e versões antigas
+versoes/
+opcoes/
+_tmp*
+*.webm
