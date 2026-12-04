@@ -1863,7 +1863,7 @@ class Redutor{
     this.ps=new Float32Array(B); this.ruido=new Float32Array(B).fill(1); this.g=new Float32Array(B).fill(1); this.post=new Float32Array(B).fill(1);
     this.rev=new Uint16Array(N); const lg=Math.log2(N); for(let i=0;i<N;i++){ let r=0; for(let j=0;j<lg;j++) r|=((i>>j)&1)<<(lg-1-j); this.rev[i]=r }
     this.cs=new Float64Array(N/2); this.sn=new Float64Array(N/2); for(let i=0;i<N/2;i++){ this.cs[i]=Math.cos(2*Math.PI*i/N); this.sn[i]=Math.sin(2*Math.PI*i/N) }
-    this.blMin=new Float32Array(B).fill(Infinity); this.mins=[]; this.quadros=0; this.seg=0; this.gp=1; this.voz=Math.round(4000/(sr/N));
+    this.blMin=new Float32Array(B).fill(Infinity); this.mins=[]; this.quadros=0; this.seg=0; this.refAcc=0; this.micAcc=0; this.hist=new Float32Array(Math.round(0.35*sr/256)); this.hi=0; this.c=1; this.gd=1; this.ducks=0; this.gp=1; this.voz=Math.round(4000/(sr/N));
   }
   fft(re,im,inv){
     const N=this.N, rev=this.rev;
@@ -1892,16 +1892,26 @@ class Redutor{
     if(this.quadros%40===0){ this.mins.push(this.blMin); if(this.mins.length>7) this.mins.shift(); this.blMin=new Float32Array(N/2+1).fill(Infinity);
       for(let b=0;b<=N/2;b++){ let m=Infinity; for(const v of this.mins) if(v[b]<m) m=v[b]; if(m!==Infinity) this.ruido[b]=Math.max(m,1e-12) } }
     if(sinal>fundo*3) this.seg=Math.round(0.35*this.sr/H); else if(this.seg>0) this.seg--;
-    const alvo=this.quadros<20||this.seg>0?1:0.12, g0=this.gp, g1=g0+(alvo-g0)*(alvo>g0?0.6:0.08); this.gp=g1;
+    /* som que já vem do sistema (Teams, vídeos) e vazou no microfone: abaixa o microfone enquanto ele só tiver esse vazamento */
+    const eR=this.refAcc/H, eM=this.micAcc/H; this.refAcc=0; this.micAcc=0;
+    this.hist[this.hi]=eR; this.hi=(this.hi+1)%this.hist.length; let rmax=0; for(const v of this.hist) if(v>rmax) rmax=v;
+    let alvoD=1;
+    if(rmax>1e-6){ const L=this.hist.length; let rcur=0; for(let j=1;j<=6;j++){ const v=this.hist[(this.hi-j+L)%L]; if(v>rcur) rcur=v }
+      if(rcur>1e-5){ const q=eM/rcur; if(q<this.c) this.c=Math.max(this.c*0.97,q); else this.c=Math.min(this.c*1.004,4) }
+      if(!(eM>1e-7 && eM>this.c*rmax*4)){ alvoD=0.04; this.ducks++ } }
+    const d0=this.gd, d1=d0+(alvoD-d0)*0.5; this.gd=d1;
+    const alvo=this.quadros<20||this.seg>0?1:0.12, gp0=this.gp, gp1=gp0+(alvo-gp0)*(alvo>gp0?0.6:0.08); this.gp=gp1;
+    const g0=gp0*d0, g1=gp1*d1;
     this.fft(re,im,true);
     for(let i=0;i<N;i++) this.acc[i]+=re[i]/N*w[i]*(g0+(g1-g0)*i/N);
     const R=this.ring.length; for(let i=0;i<H;i++){ this.ring[(this.wo+i)%R]=this.acc[i] } this.wo=(this.wo+H)%R;
     this.acc.copyWithin(0,H); this.acc.fill(0,N-H);
     this.ent.copyWithin(0,H);
   }
-  processar(x,y){
+  processar(x,y,ref){
     const N=this.N, H=this.H, R=this.ring.length;
     for(let i=0;i<x.length;i++){
+      this.micAcc+=x[i]*x[i]; if(ref) this.refAcc+=ref[i]*ref[i];
       this.ent[N-H+this.k]=x[i]; if(++this.k===H){ this.k=0; this.quadro() }
       y[i]=this.ring[this.ro]; this.ring[this.ro]=0; this.ro=(this.ro+1)%R;
     }
@@ -1910,28 +1920,31 @@ class Redutor{
 const REDUTOR_JS=Redutor.toString()+`
 class NoRedutor extends AudioWorkletProcessor{
   constructor(){ super(); this.r=new Redutor(sampleRate) }
-  process(ins,outs){ const i=ins[0], o=outs[0]; if(!i||!i[0]){ return true } this.r.processar(i[0],o[0]); for(let c=1;c<o.length;c++) o[c].set(o[0]); return true }
+  process(ins,outs){ const i=ins[0], o=outs[0]; if(!i||!i[0]){ return true } this.r.processar(i[0],o[0],i[1]); for(let c=1;c<o.length;c++) o[c].set(o[0]); return true }
 }
 registerProcessor("redutor-ruido",NoRedutor);`;
 async function noRedutor(ctx){
   if(location.protocol!=="file:" && ctx.audioWorklet){
     const u=URL.createObjectURL(new Blob([REDUTOR_JS],{type:"text/javascript"}));
     try{ await Promise.race([ctx.audioWorklet.addModule(u),new Promise((_,f)=>setTimeout(()=>f(new Error("tempo")),1500))]);
-      return new AudioWorkletNode(ctx,"redutor-ruido",{numberOfInputs:1,numberOfOutputs:1,outputChannelCount:[1]}) }catch{}
+      return new AudioWorkletNode(ctx,"redutor-ruido",{numberOfInputs:1,numberOfOutputs:1,outputChannelCount:[1],channelCount:2,channelCountMode:"explicit",channelInterpretation:"discrete"}) }catch{}
     finally{ URL.revokeObjectURL(u) }
   }
-  const sp=ctx.createScriptProcessor(4096,1,1), r=new Redutor(ctx.sampleRate);
-  sp.onaudioprocess=e=>r.processar(e.inputBuffer.getChannelData(0),e.outputBuffer.getChannelData(0));
+  const sp=ctx.createScriptProcessor(4096,2,1), r=new Redutor(ctx.sampleRate); sp.channelInterpretation="discrete"; sp.redutor=r;
+  sp.onaudioprocess=e=>{ const b=e.inputBuffer; r.processar(b.getChannelData(0),e.outputBuffer.getChannelData(0),b.numberOfChannels>1?b.getChannelData(1):null) };
   noRedutor.vivos=(noRedutor.vivos||[]).filter(n=>{ if(n.context.state!=="closed") return true; n.onaudioprocess=null; return false }).concat(sp);
   return sp;
 }
-async function cadeiaMic(ctx,mic,destino){
+async function cadeiaMic(ctx,mic,destino,tela){
   const src=ctx.createMediaStreamSource(mic);
   const hp=ctx.createBiquadFilter(); hp.type="highpass"; hp.frequency.value=85; hp.Q.value=0.7;
   const lp=ctx.createBiquadFilter(); lp.type="lowpass"; lp.frequency.value=11000;
   const comp=ctx.createDynamicsCompressor(); comp.threshold.value=-24; comp.knee.value=8; comp.ratio.value=3; comp.attack.value=0.005; comp.release.value=0.2;
   const red=await noRedutor(ctx);
-  src.connect(hp); hp.connect(red); red.connect(lp); lp.connect(comp); comp.connect(destino);
+  const junta=ctx.createChannelMerger(2); hp.connect(junta,0,0);
+  if(tela && tela.getAudioTracks().length) ctx.createMediaStreamSource(tela).connect(junta,0,1);
+  src.connect(hp); junta.connect(red); red.connect(lp); lp.connect(comp); comp.connect(destino);
+  return red;
 }
 async function comecar(pid,depoisDaPasta){
   if(!navigator.mediaDevices || !navigator.mediaDevices.getDisplayMedia || !window.MediaRecorder){ aviso("Este navegador não permite gravar a tela"); return }
@@ -1947,7 +1960,7 @@ async function comecar(pid,depoisDaPasta){
   const ctx=new AudioContext({sampleRate:48000}), destino=ctx.createMediaStreamDestination(); let comSom=false;
   ctx.resume().catch(()=>{});
   if(tela.getAudioTracks().length){ ctx.createMediaStreamSource(tela).connect(destino); comSom=true }
-  if(mic && mic.getAudioTracks().length){ await cadeiaMic(ctx,mic,destino); comSom=true }
+  if(mic && mic.getAudioTracks().length){ await cadeiaMic(ctx,mic,destino,tela); comSom=true }
   const vt=tela.getVideoTracks()[0]; try{ vt.contentHint="detail" }catch{}
   const sup=(vt.getSettings&&vt.getSettings().displaySurface)||"monitor";
   const final=new MediaStream([vt, ...(comSom?destino.stream.getAudioTracks():[])]);
