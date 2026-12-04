@@ -1929,10 +1929,10 @@ async function noRedutor(ctx){
   if(location.protocol!=="file:" && ctx.audioWorklet){
     const u=URL.createObjectURL(new Blob([REDUTOR_JS],{type:"text/javascript"}));
     try{ await Promise.race([ctx.audioWorklet.addModule(u),new Promise((_,f)=>setTimeout(()=>f(new Error("tempo")),1500))]);
-      return new AudioWorkletNode(ctx,"redutor-ruido",{numberOfInputs:1,numberOfOutputs:1,outputChannelCount:[1],channelCount:2,channelCountMode:"explicit",channelInterpretation:"discrete"}) }catch{}
+      const w=new AudioWorkletNode(ctx,"redutor-ruido",{numberOfInputs:1,numberOfOutputs:1,outputChannelCount:[1],channelCount:2,channelCountMode:"explicit",channelInterpretation:"discrete"}); w.atraso=512/ctx.sampleRate; return w }catch{}
     finally{ URL.revokeObjectURL(u) }
   }
-  const sp=ctx.createScriptProcessor(4096,2,1), r=new Redutor(ctx.sampleRate); sp.channelInterpretation="discrete"; sp.redutor=r;
+  const sp=ctx.createScriptProcessor(4096,2,1), r=new Redutor(ctx.sampleRate); sp.channelInterpretation="discrete"; sp.redutor=r; sp.atraso=(2*4096+512)/ctx.sampleRate;
   sp.onaudioprocess=e=>{ const b=e.inputBuffer; r.processar(b.getChannelData(0),e.outputBuffer.getChannelData(0),b.numberOfChannels>1?b.getChannelData(1):null) };
   noRedutor.vivos=(noRedutor.vivos||[]).filter(n=>{ if(n.context.state!=="closed") return true; n.onaudioprocess=null; return false }).concat(sp);
   return sp;
@@ -1947,6 +1947,16 @@ async function cadeiaMic(ctx,mic,destino,tela){
   if(tela && tela.getAudioTracks().length) ctx.createMediaStreamSource(tela).connect(junta,0,1);
   src.connect(hp); junta.connect(red); red.connect(lp); lp.connect(pres); pres.connect(comp); comp.connect(destino);
   return red;
+}
+/* O microfone sai do redutor atrasado (181 ms aberto pelo arquivo, 11 ms em http) e o som do Teams que
+   vaza nele (o cancelamento do Chrome só apaga o que o próprio Chrome toca) virava eco de ~190 ms.
+   O som do computador passa pelo mesmo atraso (+12 ms do microfone): as duas cópias coincidem e não há eco. */
+const ATRASO_MIC_EXTRA=0.012;
+async function montarAudio(ctx,tela,mic,destino,semAlinhar){
+  let atraso=0, som=false;
+  if(mic && mic.getAudioTracks().length){ const red=await cadeiaMic(ctx,mic,destino,tela); atraso=semAlinhar?0:(red.atraso||0)+ATRASO_MIC_EXTRA; som=true }
+  if(tela && tela.getAudioTracks().length){ const dl=ctx.createDelay(1); dl.delayTime.value=atraso; ctx.createMediaStreamSource(tela).connect(dl); dl.connect(destino); som=true }
+  montarAudio.atraso=atraso; return som;
 }
 async function pegarMic(){
   if(localStorage.getItem(CHAVE_MIC)==="nenhum") return null;
@@ -1994,6 +2004,7 @@ async function analisarEco(ch,extra){
   return {quando:new Date().toISOString(), ...extra,
     nivelDb:{sistema:db(s16),micCru:db(m16),micTratado:db(f16)},
     sistemaNoMicCru:correl(s16,m16,8000), sistemaNoMicTratado:correl(s16,f16,8000), ecoDentroDoSistema:correl(s16,s16,8000,480),
+    ecoNaGravacao:(()=>{ const d=Math.round((extra.atraso||0)*16000), g=new Float32Array(s16.length); for(let i=0;i<g.length;i++) g[i]=(i>=d?s16[i-d]:0)+f16[i]; return correl(g,g,9600,640) })(),
     porSegundoDb:{sistema:porSeg(ch[0]),micCru:porSeg(ch[1]),micTratado:porSeg(ch[2])}};
 }
 async function testeEco(){
@@ -2022,13 +2033,13 @@ async function testeEco(){
   const tr=mic.getAudioTracks()[0];
   let ds=[]; try{ ds=(await navigator.mediaDevices.enumerateDevices()).map(d=>d.kind+": "+d.label) }catch{}
   const rel=await analisarEco(ch,{navegador:navigator.userAgent, microfone:tr.label, configMic:tr.getSettings?tr.getSettings():{},
-    escolha:localStorage.getItem(CHAVE_MIC)?"manual":"automático", redutor:fx?"ScriptProcessor":"AudioWorklet", ducks:fx?fx.ducks:null, dispositivos:ds});
+    escolha:localStorage.getItem(CHAVE_MIC)?"manual":"automático", redutor:fx?"ScriptProcessor":"AudioWorklet", atraso:(red.atraso||0)+ATRASO_MIC_EXTRA, ducks:fx?fx.ducks:null, dispositivos:ds});
   const nome="teste_eco_"+new Date().toISOString().slice(0,16).replace(/[-:T]/g,""), json=new Blob([JSON.stringify(rel,null,1)],{type:"application/json"}), w=wav3(ch,48000);
   let onde="Downloads";
   if(pasta && pastaOk){ try{ const d=await pasta.getDirectoryHandle("testes",{create:true}); await escreverArquivo(d,nome+".json",json); await escreverArquivo(d,nome+".wav",w); onde=`“${pasta.name}/testes”` }catch{ onde="Downloads" } }
   if(onde==="Downloads") for(const [b,ext] of [[json,".json"],[w,".wav"]]){ const a=document.createElement("a"); a.href=URL.createObjectURL(b); a.download=nome+ext; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),5000) }
-  const v=rel.sistemaNoMicTratado, eco=v.parteDoMicPct>=5||Math.abs(v.corr)>=0.15;
-  aviso(`${eco?"Eco encontrado":"Sem eco relevante"}: o som do computador forma ${v.parteDoMicPct}% do microfone tratado (no cru: ${rel.sistemaNoMicCru.parteDoMicPct}%). Arquivos “${nome}” em ${onde}`,null,20000);
+  const v=rel.ecoNaGravacao, eco=Math.abs(v.corr)>=0.15;
+  aviso(`${eco?`Eco encontrado na gravação (${v.atrasoMs} ms)`:"Sem eco na gravação"}. O Teams vaza ${rel.sistemaNoMicCru.parteDoMicPct}% no microfone. Arquivos “${nome}” em ${onde}`,null,20000);
   return rel;
 }
 async function comecar(pid,depoisDaPasta){
@@ -2040,8 +2051,7 @@ async function comecar(pid,depoisDaPasta){
      que já entra limpo pelo áudio do sistema; sem isso a fala dos outros aparece duas vezes (eco de ~200 ms) */
   const ctx=new AudioContext({sampleRate:48000}), destino=ctx.createMediaStreamDestination(); let comSom=false;
   ctx.resume().catch(()=>{});
-  if(tela.getAudioTracks().length){ ctx.createMediaStreamSource(tela).connect(destino); comSom=true }
-  if(mic && mic.getAudioTracks().length){ await cadeiaMic(ctx,mic,destino,tela); comSom=true }
+  comSom=await montarAudio(ctx,tela,mic,destino);
   const vt=tela.getVideoTracks()[0]; try{ vt.contentHint="detail" }catch{}
   const sup=(vt.getSettings&&vt.getSettings().displaySurface)||"monitor";
   const final=new MediaStream([vt, ...(comSom?destino.stream.getAudioTracks():[])]);
