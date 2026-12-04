@@ -339,6 +339,12 @@ button.pessoa:focus-visible,.cel-data:focus-visible{outline:2px solid var(--acao
 .dia .pts i.atr{background:var(--vermelho)}
 .dia .pts i.rep{background:none;box-shadow:inset 0 0 0 1px var(--dim)}
 .dia.escolhido .pts i.rep{background:none;box-shadow:inset 0 0 0 1px var(--acaoTxt)}
+.item.fantasma{cursor:pointer}
+.item.fantasma .txt,.item.fantasma .pessoa,.item.fantasma .data{opacity:.7}
+.item.fantasma .proj{font-style:italic}
+.rep-c{width:20px;height:20px;border-radius:10px;border:1.5px dashed var(--stroke);display:grid;place-items:center;color:var(--dim)}
+.rep-c svg{width:10px;height:10px}
+.rep-st{height:26px;width:136px;border-radius:6px;border:1px dashed var(--stroke);display:inline-flex;align-items:center;padding:0 10px;font-size:11px;font-weight:600;color:var(--dim)}
 .cartao.fantasma{opacity:.55;border-style:dashed;cursor:pointer;box-shadow:none}
 .cartao.fantasma:hover{opacity:.85}
 .cartao.fantasma .rep-ic{display:inline-flex;align-items:center;gap:3px;font-size:10px;color:var(--dim)}
@@ -1101,8 +1107,25 @@ function vazioHTML(){
   return `<div class="vazio"><b>Tudo em dia</b>Escreva um pedido no campo acima e tecle Enter${trazerHTML()}</div>`;
 }
 const CAB='<div class="linha th"><span></span><span>Pedido</span><span>Solicitante</span><span>Entrega</span><span>Status</span></div>';
+/* linha de uma data futura de pedido que repete (aparece ao escolher o dia no calendário) */
+function fantasmaLinhaHTML(p,k){
+  return `<div class="item linha fantasma st-${p.status}" data-id="${p.id}" tabindex="0" title="Repete ${NOME_REP[p.rep]} · vira pedido quando o anterior for entregue">
+    <span class="rep-c">${I.rep}</span>
+    <div class="txt"><div class="proj"><span class="t">${esc(p.projeto)}</span></div><div class="meta"><span class="mi rep">${I.rep}repete ${NOME_REP[p.rep]} · próximo de ${br(p.data)}</span></div></div>
+    ${p.quem?`<span class="pessoa">${avatar(p.quem)}<span class="n">${esc(p.quem)}</span></span>`:'<span class="pessoa vazia">—</span>'}
+    <span class="data">${rotuloData(k)}</span>
+    <span class="rep-st">Repetição</span>
+  </div>`;
+}
+function fantasmasDoDia(){
+  if(!filtroDia||aba!=="abertos") return [];
+  const d=filtroDia; filtroDia=null; const base=filtrar(pedidos.filter(p=>p.status!=="entregue")); filtroDia=d;
+  return base.filter(p=>ocorrencias(p,d,d).length);
+}
 function renderLista(v){
   let itens=filtrar(pedidos.filter(p=>aba==="entregues"?p.status==="entregue":p.status!=="entregue"));
+  const fant=fantasmasDoDia();
+  if(fant.length){ itens.sort(ordemAberto); v.innerHTML='<div class="tabela">'+CAB+(itens.length?`<div class="grupo">Pedidos <i>${itens.length}</i></div>${itens.map(itemHTML).join("")}`:"")+`<div class="grupo semana">Repetições <i>${fant.length}</i></div>${fant.map(p=>fantasmaLinhaHTML(p,filtroDia)).join("")}</div>`; return }
   if(!itens.length){ v.innerHTML=vazioHTML(); return }
   if(aba==="entregues"){
     itens.sort((a,b)=>(b.entregueEm||0)-(a.entregueEm||0));
