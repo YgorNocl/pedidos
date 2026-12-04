@@ -760,7 +760,7 @@ function normalizar(p){
 }
 /* escala: telas largas ganham letras e controles maiores (até 120%), sem sobrar espaço vazio */
 let Z=1;
-function ajustarEscala(){ Z=Math.min(1.1,Math.max(1,Math.round((innerWidth-40)/1450*20)/20)); document.documentElement.style.zoom=Z===1?"":Z; document.documentElement.style.setProperty("--z",Z) }
+function ajustarEscala(){ Z=Math.min(1.5,Math.max(1,Math.floor(innerWidth/1262*20)/20)); document.documentElement.style.zoom=Z===1?"":Z; document.documentElement.style.setProperty("--z",Z) }
 ajustarEscala(); addEventListener("resize",ajustarEscala);
 function carregar(){ try{ return (JSON.parse(localStorage.getItem(CHAVE))||[]).map(normalizar) }catch{ return [] } }
 const gravTiradas=new Set();
