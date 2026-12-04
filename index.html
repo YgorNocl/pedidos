@@ -1824,12 +1824,17 @@ const OPC_TELA={
   audio:{systemAudio:"include",suppressLocalAudioPlayback:false,echoCancellation:false,noiseSuppression:false,autoGainControl:false},
   systemAudio:"include",selfBrowserSurface:"include",surfaceSwitching:"include",monitorTypeSurfaces:"include",preferCurrentTab:false
 };
-/* qual microfone usar: o salvo no menu ⋯ › Microfone…, senão o padrão do Windows. O vazamento do fone
-   no headset Realtek (medido 04/12) é cortado pelo redutor, que usa o som do computador como referência. */
+/* qual microfone usar. O headset no conector combinado da Realtek recebe por fio o som que vai para o fone
+   (medido 04/12: mesmo volume do sistema, correlação 0,98) e vira eco na gravação; nesse caso o automático
+   prefere o grupo de microfones do notebook (com cancelamento "all": vazamento -85 dB). */
 const CHAVE_MIC="pedidos.mic";
+const vazaPorFio=l=>/headset/i.test(l)&&/realtek/i.test(l);
+const ehGrupo=l=>/grupo de microfones|microphone array|matriz de microfones|conjunto de microfones/i.test(l);
 async function micEscolhido(){
   try{ const ds=(await navigator.mediaDevices.enumerateDevices()).filter(d=>d.kind==="audioinput"&&d.deviceId);
     const salvo=localStorage.getItem(CHAVE_MIC); if(salvo && ds.some(d=>d.deviceId===salvo)) return salvo;
+    const pad=ds.find(d=>d.deviceId==="default"), grupo=ds.find(d=>ehGrupo(d.label));
+    if(pad && grupo && vazaPorFio(pad.label)) return grupo.deviceId;
   }catch{}
   return null;
 }
@@ -1843,7 +1848,7 @@ async function menuMic(){
   abrirCtx(r.right-280,r.bottom+4,[{titulo:"Microfone da gravação"},
     {t:"Automático ("+nomeAuto+")",ic:I.mic,ok:!salvo,fn:()=>{ localStorage.removeItem(CHAVE_MIC); aviso("Microfone automático") }},
     {t:"Sem microfone (só o som do computador)",ic:I.mic,ok:salvo==="nenhum",fn:()=>{ localStorage.setItem(CHAVE_MIC,"nenhum"); aviso("Gravações sem microfone") }},
-    ...lista.map(d=>({t:d.label,ic:"",ok:salvo===d.deviceId,fn:()=>{ localStorage.setItem(CHAVE_MIC,d.deviceId); aviso("Microfone: "+d.label) }}))]);
+    ...lista.map(d=>({t:d.label+(vazaPorFio(d.label)?" — pode duplicar o Teams":""),ic:"",ok:salvo===d.deviceId,fn:()=>{ localStorage.setItem(CHAVE_MIC,d.deviceId); aviso("Microfone: "+d.label) }}))]);
 }
 /* microfone: redutor de ruído espectral (tira o chiado contínuo, inclusive durante a fala)
    + porta que silencia entre as falas. Roda em AudioWorklet quando o navegador deixa e,
@@ -1934,12 +1939,12 @@ async function noRedutor(ctx){
 async function cadeiaMic(ctx,mic,destino,tela){
   const src=ctx.createMediaStreamSource(mic);
   const hp=ctx.createBiquadFilter(); hp.type="highpass"; hp.frequency.value=85; hp.Q.value=0.7;
-  const lp=ctx.createBiquadFilter(); lp.type="lowpass"; lp.frequency.value=11000;
+  const lp=ctx.createBiquadFilter(); lp.type="lowpass"; lp.frequency.value=11000; const pres=ctx.createBiquadFilter(); pres.type="peaking"; pres.frequency.value=4000; pres.Q.value=0.8; pres.gain.value=4;
   const comp=ctx.createDynamicsCompressor(); comp.threshold.value=-24; comp.knee.value=8; comp.ratio.value=3; comp.attack.value=0.005; comp.release.value=0.2;
   const red=await noRedutor(ctx);
   const junta=ctx.createChannelMerger(2); hp.connect(junta,0,0);
   if(tela && tela.getAudioTracks().length) ctx.createMediaStreamSource(tela).connect(junta,0,1);
-  src.connect(hp); junta.connect(red); red.connect(lp); lp.connect(comp); comp.connect(destino);
+  src.connect(hp); junta.connect(red); red.connect(lp); lp.connect(pres); pres.connect(comp); comp.connect(destino);
   return red;
 }
 async function comecar(pid,depoisDaPasta){
