@@ -1199,7 +1199,7 @@ function abrirMais(){
     <button data-m="orfas">${I.cam}Procurar gravações sem pedido</button>
     <hr><button data-m="resumo">${I.nota.replace('width="12" height="12"','width="16" height="16"')}Resumo da semana</button>
     <button data-m="lemb" role="menuitemcheckbox" aria-checked="${lembAtivo()}">${I.sino}Lembretes do Windows${lembAtivo()?'<span class="ok">'+I.check+'</span>':""}</button>
-    <button data-m="mic">${I.mic}Microfone…</button>
+    <button data-m="mic">${I.mic}Microfone…</button><button data-m="eco">${I.mic}Testar eco (20 s)</button>
     <hr><button data-m="exp">${I.baixar}Exportar backup</button><button data-m="imp">${I.pastaP.replace('width="12" height="12"','width="16" height="16"')}Importar backup</button>`;
   m.classList.add("on"); posicionar(m,$("bMais"),true);
 }
@@ -1212,6 +1212,7 @@ $("menuMais").addEventListener("click",e=>{
   if(b.dataset.m==="lemb") alternarLembretes();
   if(b.dataset.m==="orfas") religarOrfas();
   if(b.dataset.m==="mic") menuMic();
+  if(b.dataset.m==="eco") testeEco();
   if(b.dataset.m==="imp") $("arq").click();
 });
 document.addEventListener("click",e=>{
@@ -1947,17 +1948,96 @@ async function cadeiaMic(ctx,mic,destino,tela){
   src.connect(hp); junta.connect(red); red.connect(lp); lp.connect(pres); pres.connect(comp); comp.connect(destino);
   return red;
 }
+async function pegarMic(){
+  if(localStorage.getItem(CHAVE_MIC)==="nenhum") return null;
+  const audioMic={noiseSuppression:true,autoGainControl:true,voiceIsolation:false,channelCount:1,sampleRate:48000};
+  const dev=await micEscolhido(); if(dev) audioMic.deviceId={exact:dev};
+  try{ return await navigator.mediaDevices.getUserMedia({audio:{...audioMic,echoCancellation:{ideal:"all"}}}) }
+  catch{ try{ return await navigator.mediaDevices.getUserMedia({audio:{...audioMic,echoCancellation:true}}) }catch{ return null } }
+}
+/* Teste de eco: 20 s com a mesma captura da gravação. Guarda em separado o som do computador, o microfone
+   como chega do Chrome e o microfone depois do tratamento do app; mede quanto do som do computador
+   reaparece em cada um e salva um .wav de 3 canais + um .json para análise. Não toca nenhum som. */
+function fftC(re,im,inv){
+  const n=re.length;
+  for(let i=1,j=0;i<n;i++){ let b=n>>1; for(;j&b;b>>=1) j^=b; j^=b; if(i<j){ let t=re[i]; re[i]=re[j]; re[j]=t; t=im[i]; im[i]=im[j]; im[j]=t } }
+  for(let len=2;len<=n;len<<=1){ const a=(inv?2:-2)*Math.PI/len, wr=Math.cos(a), wi=Math.sin(a);
+    for(let i=0;i<n;i+=len){ let cr=1, ci=0;
+      for(let j=0;j<len/2;j++){ const u=i+j, v=u+len/2, xr=re[v]*cr-im[v]*ci, xi=re[v]*ci+im[v]*cr;
+        re[v]=re[u]-xr; im[v]=im[u]-xi; re[u]+=xr; im[u]+=xi; const t=cr*wr-ci*wi; ci=cr*wi+ci*wr; cr=t } } }
+}
+/* quanto de "a" reaparece em "b" com atraso entre minLag e maxLag amostras (16 kHz) */
+function correl(a,b,maxLag,minLag){
+  let n=1; while(n<a.length+maxLag) n<<=1; n<<=1;
+  const ar=new Float64Array(n), ai=new Float64Array(n), br=new Float64Array(n), bi=new Float64Array(n);
+  let ma=0, mb=0; for(let i=0;i<a.length;i++){ ma+=a[i]; mb+=b[i] } ma/=a.length; mb/=b.length;
+  let ea=0, eb=0; for(let i=0;i<a.length;i++){ ar[i]=a[i]-ma; br[i]=b[i]-mb; ea+=ar[i]*ar[i]; eb+=br[i]*br[i] }
+  fftC(ar,ai,false); fftC(br,bi,false);
+  for(let i=0;i<n;i++){ const r=ar[i]*br[i]+ai[i]*bi[i], m=ar[i]*bi[i]-ai[i]*br[i]; ar[i]=r; ai[i]=m }
+  fftC(ar,ai,true);
+  let best=0, lag=0; for(let k=minLag||0;k<=maxLag;k++){ const v=ar[k]/n; if(Math.abs(v)>Math.abs(best)){ best=v; lag=k } }
+  const ganho=ea>0?best/ea:0;
+  return {corr:+(ea&&eb?best/Math.sqrt(ea*eb):0).toFixed(3), atrasoMs:Math.round(lag/16), ganhoDb:+(20*Math.log10(Math.abs(ganho)+1e-9)).toFixed(1), parteDoMicPct:+(eb?100*ganho*ganho*ea/eb:0).toFixed(1)};
+}
+function dec16(x){ const y=new Float32Array(Math.floor(x.length/3)); for(let i=0;i<y.length;i++) y[i]=(x[3*i]+x[3*i+1]+x[3*i+2])/3; return y }
+function wav3(ch,sr){
+  const n=ch[0].length, b=new DataView(new ArrayBuffer(44+n*6)); let o=0;
+  const str=t=>{ for(const c of t) b.setUint8(o++,c.charCodeAt(0)) }, u32=v=>{ b.setUint32(o,v,true); o+=4 }, u16=v=>{ b.setUint16(o,v,true); o+=2 };
+  str("RIFF"); u32(36+n*6); str("WAVEfmt "); u32(16); u16(1); u16(3); u32(sr); u32(sr*6); u16(6); u16(16); str("data"); u32(n*6);
+  for(let i=0;i<n;i++) for(const c of ch){ b.setInt16(o,Math.max(-1,Math.min(1,c[i]))*32767,true); o+=2 }
+  return new Blob([b],{type:"audio/wav"});
+}
+async function analisarEco(ch,extra){
+  const SEG=Math.floor(ch[0].length/48000), [s16,m16,f16]=ch.map(dec16);
+  const db=x=>{ let e=0; for(const v of x) e+=v*v; return +(10*Math.log10(e/x.length+1e-12)).toFixed(1) };
+  const porSeg=x=>{ const o=[]; for(let i=0;i<SEG;i++) o.push(db(x.subarray(i*48000,(i+1)*48000))); return o };
+  return {quando:new Date().toISOString(), ...extra,
+    nivelDb:{sistema:db(s16),micCru:db(m16),micTratado:db(f16)},
+    sistemaNoMicCru:correl(s16,m16,8000), sistemaNoMicTratado:correl(s16,f16,8000), ecoDentroDoSistema:correl(s16,s16,8000,480),
+    porSegundoDb:{sistema:porSeg(ch[0]),micCru:porSeg(ch[1]),micTratado:porSeg(ch[2])}};
+}
+async function testeEco(){
+  if(rec){ aviso("Pare a gravação antes de testar o eco"); return }
+  if(!navigator.mediaDevices || !navigator.mediaDevices.getDisplayMedia){ aviso("Este navegador não permite o teste"); return }
+  let tela; try{ tela=await navigator.mediaDevices.getDisplayMedia(OPC_TELA) }catch{ return }
+  const mic=await pegarMic();
+  const parar=()=>[tela,mic].forEach(s=>s&&s.getTracks().forEach(t=>t.stop()));
+  if(!tela.getAudioTracks().length){ parar(); aviso("Marque “Compartilhar áudio do sistema” para testar o eco",null,8000); return }
+  if(!mic){ parar(); aviso("Sem microfone: não há eco para medir",null,8000); return }
+  const SEG=20, ctx=new AudioContext({sampleRate:48000}); ctx.resume().catch(()=>{});
+  const junta=ctx.createChannelMerger(3), trat=ctx.createGain();
+  ctx.createMediaStreamSource(tela).connect(junta,0,0);
+  ctx.createMediaStreamSource(mic).connect(junta,0,1);
+  const red=await cadeiaMic(ctx,mic,trat,tela); trat.connect(junta,0,2);
+  const sp=ctx.createScriptProcessor(4096,3,1); sp.channelCountMode="explicit"; sp.channelInterpretation="discrete";
+  const mudo=ctx.createGain(); mudo.gain.value=0; junta.connect(sp); sp.connect(mudo); mudo.connect(ctx.destination);
+  const total=SEG*ctx.sampleRate, ch=[new Float32Array(total),new Float32Array(total),new Float32Array(total)]; let pos=0;
+  const txt=t=>`Teste de eco: fale e deixe o Teams (ou um vídeo) tocar. Faltam ${t} s`;
+  await new Promise(fim=>{
+    sp.onaudioprocess=e=>{ if(pos>=total) return; const n=Math.min(4096,total-pos); for(let c=0;c<3;c++) ch[c].set(e.inputBuffer.getChannelData(c).subarray(0,n),pos); pos+=n; if(pos>=total) fim() };
+    let t=SEG; aviso(txt(t),null,4000);
+    const iv=setInterval(()=>{ t-=5; if(t>0) aviso(txt(t),null,5500); else clearInterval(iv) },5000);
+  });
+  sp.onaudioprocess=null; const fx=red&&red.redutor; parar(); ctx.close();
+  const tr=mic.getAudioTracks()[0];
+  let ds=[]; try{ ds=(await navigator.mediaDevices.enumerateDevices()).map(d=>d.kind+": "+d.label) }catch{}
+  const rel=await analisarEco(ch,{navegador:navigator.userAgent, microfone:tr.label, configMic:tr.getSettings?tr.getSettings():{},
+    escolha:localStorage.getItem(CHAVE_MIC)?"manual":"automático", redutor:fx?"ScriptProcessor":"AudioWorklet", ducks:fx?fx.ducks:null, dispositivos:ds});
+  const nome="teste_eco_"+new Date().toISOString().slice(0,16).replace(/[-:T]/g,""), json=new Blob([JSON.stringify(rel,null,1)],{type:"application/json"}), w=wav3(ch,48000);
+  let onde="Downloads";
+  if(pasta && pastaOk){ try{ const d=await pasta.getDirectoryHandle("testes",{create:true}); await escreverArquivo(d,nome+".json",json); await escreverArquivo(d,nome+".wav",w); onde=`“${pasta.name}/testes”` }catch{ onde="Downloads" } }
+  if(onde==="Downloads") for(const [b,ext] of [[json,".json"],[w,".wav"]]){ const a=document.createElement("a"); a.href=URL.createObjectURL(b); a.download=nome+ext; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),5000) }
+  const v=rel.sistemaNoMicTratado, eco=v.parteDoMicPct>=5||Math.abs(v.corr)>=0.15;
+  aviso(`${eco?"Eco encontrado":"Sem eco relevante"}: o som do computador forma ${v.parteDoMicPct}% do microfone tratado (no cru: ${rel.sistemaNoMicCru.parteDoMicPct}%). Arquivos “${nome}” em ${onde}`,null,20000);
+  return rel;
+}
 async function comecar(pid,depoisDaPasta){
   if(!navigator.mediaDevices || !navigator.mediaDevices.getDisplayMedia || !window.MediaRecorder){ aviso("Este navegador não permite gravar a tela"); return }
   let tela;
   try{ tela=await navigator.mediaDevices.getDisplayMedia(OPC_TELA) }catch{ if(depoisDaPasta) aviso(`Pasta “${pasta.name}” pronta. Clique em “Gravar tela” para começar`,null,8000); return }
-  let mic=null;
-  /* echoCancellation "all": tira do microfone tudo o que sai pela caixa/fone do computador (Teams, vídeos),
+  const mic=await pegarMic();
+  /* (ver pegarMic) echoCancellation "all": tira do microfone tudo o que sai pela caixa/fone do computador (Teams, vídeos),
      que já entra limpo pelo áudio do sistema; sem isso a fala dos outros aparece duas vezes (eco de ~200 ms) */
-  const audioMic={noiseSuppression:true,autoGainControl:true,voiceIsolation:false,channelCount:1,sampleRate:48000};
-  const dev=await micEscolhido(); if(dev) audioMic.deviceId={exact:dev};
-  if(localStorage.getItem(CHAVE_MIC)!=="nenhum") try{ mic=await navigator.mediaDevices.getUserMedia({audio:{...audioMic,echoCancellation:{ideal:"all"}}}) }
-  catch{ try{ mic=await navigator.mediaDevices.getUserMedia({audio:{...audioMic,echoCancellation:true}}) }catch{} }
   const ctx=new AudioContext({sampleRate:48000}), destino=ctx.createMediaStreamDestination(); let comSom=false;
   ctx.resume().catch(()=>{});
   if(tela.getAudioTracks().length){ ctx.createMediaStreamSource(tela).connect(destino); comSom=true }
