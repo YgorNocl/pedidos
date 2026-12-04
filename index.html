@@ -1968,7 +1968,7 @@ async function noRedutor(ctx){
   noRedutor.vivos=(noRedutor.vivos||[]).filter(n=>{ if(n.context.state!=="closed") return true; n.onaudioprocess=null; return false }).concat(sp);
   return sp;
 }
-/* microfone puro (pedido 04/12): vai direto para a gravação, sem nenhum efeito nem atraso */
+/* microfone puro (pedido 04/12): só a supressão de ruído do Chrome (pegarMic); nenhum outro efeito nem atraso */
 async function cadeiaMic(ctx,mic,destino){
   ctx.createMediaStreamSource(mic).connect(destino);
   return {atraso:0};
@@ -1985,7 +1985,7 @@ async function montarAudio(ctx,tela,mic,destino,semAlinhar){
 }
 async function pegarMic(){
   if(localStorage.getItem(CHAVE_MIC)==="nenhum") return null;
-  const audioMic={noiseSuppression:false,autoGainControl:false,voiceIsolation:false,echoCancellation:false,channelCount:1,sampleRate:48000};
+  const audioMic={noiseSuppression:true,autoGainControl:false,voiceIsolation:false,echoCancellation:false,channelCount:1,sampleRate:48000};
   const dev=await micEscolhido(); if(dev) audioMic.deviceId={exact:dev};
   try{ return await navigator.mediaDevices.getUserMedia({audio:audioMic}) }catch{ return null }
 }
