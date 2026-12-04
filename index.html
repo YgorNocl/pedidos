@@ -1847,6 +1847,7 @@ async function menuMic(){
   const r=$("bMais").getBoundingClientRect();
   abrirCtx(r.right-280,r.bottom+4,[{titulo:"Microfone da gravação"},
     {t:"Automático ("+nomeAuto+")",ic:I.mic,ok:!salvo,fn:()=>{ localStorage.removeItem(CHAVE_MIC); aviso("Microfone automático") }},
+    {t:"Sem microfone (só o som do computador)",ic:I.mic,ok:salvo==="nenhum",fn:()=>{ localStorage.setItem(CHAVE_MIC,"nenhum"); aviso("Gravações sem microfone") }},
     ...lista.map(d=>({t:d.label+(vazaPorFio(d.label)?" — pode gerar eco":""),ic:"",ok:salvo===d.deviceId,fn:()=>{ localStorage.setItem(CHAVE_MIC,d.deviceId); aviso("Microfone: "+d.label) }}))]);
 }
 /* microfone: redutor de ruído espectral (tira o chiado contínuo, inclusive durante a fala)
@@ -1955,7 +1956,7 @@ async function comecar(pid,depoisDaPasta){
      que já entra limpo pelo áudio do sistema; sem isso a fala dos outros aparece duas vezes (eco de ~200 ms) */
   const audioMic={noiseSuppression:true,autoGainControl:true,voiceIsolation:true,channelCount:1,sampleRate:48000};
   const dev=await micEscolhido(); if(dev) audioMic.deviceId={exact:dev};
-  try{ mic=await navigator.mediaDevices.getUserMedia({audio:{...audioMic,echoCancellation:{ideal:"all"}}}) }
+  if(localStorage.getItem(CHAVE_MIC)!=="nenhum") try{ mic=await navigator.mediaDevices.getUserMedia({audio:{...audioMic,echoCancellation:{ideal:"all"}}}) }
   catch{ try{ mic=await navigator.mediaDevices.getUserMedia({audio:{...audioMic,echoCancellation:true}}) }catch{} }
   const ctx=new AudioContext({sampleRate:48000}), destino=ctx.createMediaStreamDestination(); let comSom=false;
   ctx.resume().catch(()=>{});
