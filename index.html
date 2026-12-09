@@ -294,6 +294,18 @@ button.pessoa:focus-visible,.cel-data:focus-visible{outline:2px solid var(--acao
 .coluna.atr-col .col-topo{color:var(--vermelhoTxt)}
 /* gravar a qualquer momento */
 .g-gravar.topo{height:36px}
+/* notas rápidas (bloco fixo na lateral; cada nota pode ir para um pedido) */
+.notas-r{border-top:1px solid var(--line);padding:12px 8px 10px 16px;flex:none;display:flex;flex-direction:column;max-height:26%;min-height:0}
+.notas-r h3{font-size:11px;color:var(--dim);text-transform:uppercase;letter-spacing:.04em;height:28px;display:flex;align-items:center;gap:6px;font-weight:600;flex:none}
+.notas-r h3 i{font-style:normal;color:var(--muted)}
+#notaNova{width:calc(100% - 8px);flex:none;resize:none;min-height:34px;max-height:96px;padding:8px 10px;line-height:1.4;font-size:13px;overflow:auto}
+.nr-lista{overflow:auto;min-height:0;margin-top:8px;padding-right:4px}
+.nota-r{display:grid;grid-template-columns:minmax(0,1fr) 28px 28px;align-items:start;gap:4px;border:1px solid var(--stroke);border-radius:var(--r);padding:6px 4px 6px 10px;margin-bottom:6px;background:var(--campo);cursor:grab}
+.nota-r.arrastando{opacity:.4}
+.nota-r .nr-t{border:0;background:none;padding:2px 0;text-align:left;font-size:13px;line-height:1.4;color:var(--fg);white-space:pre-wrap;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;cursor:text}
+.nota-r .nr-ed{width:100%;resize:none;font-size:13px;line-height:1.4;padding:4px 6px;min-height:52px}
+.nota-r .gbt{margin-top:1px}
+.menu .nr-busca{margin:4px 0 6px}
 .soltas{border-top:1px solid var(--line);padding:12px 8px 8px 16px;flex:none;max-height:40%;overflow:auto}
 .soltas h3{font-size:11px;color:var(--dim);text-transform:uppercase;letter-spacing:.05em;height:28px;display:flex;align-items:center;font-weight:600;gap:6px}
 .soltas .dica{font-size:11px;color:var(--dim);font-weight:500;margin:-4px 0 8px}
@@ -352,7 +364,7 @@ button.pessoa:focus-visible,.cel-data:focus-visible{outline:2px solid var(--acao
 .cartao.fantasma:hover{opacity:.85}
 .cartao.fantasma .rep-ic{display:inline-flex;align-items:center;gap:3px;font-size:10px;font-weight:600;color:var(--acao);border:1px dashed var(--acao);border-radius:6px;background:var(--campo);padding:2px 6px;cursor:pointer}
 
-.lado-lista{border-top:1px solid var(--line);padding:12px 8px 16px 16px;overflow:auto;min-height:0;flex:1}
+.lado-lista{border-top:1px solid var(--line);padding:12px 8px 16px 16px;overflow:auto;min-height:120px;flex:1}
 .lado-lista h3{font-size:11px;color:var(--dim);text-transform:uppercase;letter-spacing:.05em;height:28px;display:flex;align-items:center;font-weight:600}
 .prox{display:grid;grid-template-columns:48px minmax(0,1fr);gap:8px;align-items:center;cursor:pointer;height:32px;padding:0 8px;border-radius:6px;font-size:13px}
 .prox:hover{background:var(--hover)}
@@ -577,9 +589,6 @@ header .cron button{background:#fff;color:#4A2072}
 .toast{border-radius:10px}
 .av{box-shadow:0 0 0 2px var(--card)}
 .sol.on{color:#B85C00}
-.md-aviso{display:flex;align-items:center;gap:10px;padding:12px 16px;border-bottom:1px solid var(--line);background:var(--sel);font-weight:500;color:var(--muted);font-size:13px}
-.md-aviso b{color:var(--fg)}
-.md-aviso svg{color:var(--acao)}
 .captura{position:relative;padding:12px 14px 10px}
 .cap-campo{position:relative}
 .previa{position:absolute;left:0;top:calc(100% + 6px);z-index:25;height:30px!important;padding:0 12px;border-radius:8px;background:var(--card);border:1px solid var(--line);box-shadow:var(--sombra);display:none;max-width:100%}
@@ -617,7 +626,6 @@ header .cron button{background:#fff;color:#4A2072}
   </div>
   <div class="cab-dir">
     <div class="seg" role="tablist">
-      <button id="vHoje"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><circle cx="7" cy="7" r="2.6" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M7 1v1.6M7 11.4V13M1 7h1.6M11.4 7H13M2.8 2.8l1.1 1.1M10.1 10.1l1.1 1.1M2.8 11.2l1.1-1.1M10.1 3.9l1.1-1.1" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>Meu dia</button>
       <button id="vLista" class="on"><svg width="14" height="14" viewBox="0 0 14 14"><path d="M2 3.5h10M2 7h10M2 10.5h10" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>Lista</button>
       <button id="vSemana"><svg width="14" height="14" viewBox="0 0 14 14"><rect x="1.5" y="2.2" width="11" height="10" rx="1.8" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M1.5 5.5h11M4.5 1v2.4M9.5 1v2.4" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>Semana</button>
       <button id="vQuadro"><svg width="14" height="14" viewBox="0 0 14 14"><rect x="1.5" y="2" width="3" height="10" rx="1" fill="none" stroke="currentColor" stroke-width="1.4"/><rect x="5.5" y="2" width="3" height="7" rx="1" fill="none" stroke="currentColor" stroke-width="1.4"/><rect x="9.5" y="2" width="3" height="8.5" rx="1" fill="none" stroke="currentColor" stroke-width="1.4"/></svg>Quadro</button>
@@ -666,6 +674,11 @@ header .cron button{background:#fff;color:#4A2072}
       <div class="grade" id="grade"></div>
     </div>
     <div class="soltas rol" id="soltas" hidden></div>
+    <div class="notas-r" id="notasR">
+      <h3>Notas rápidas <i id="nNotas"></i></h3>
+      <textarea id="notaNova" rows="1" maxlength="2000" placeholder="Anotar e Enter" aria-label="Nova nota rápida"></textarea>
+      <div class="nr-lista rol" id="nrLista"></div>
+    </div>
     <div class="lado-lista rol">
       <h3>Entregas</h3>
       <div id="proximas"></div>
@@ -769,7 +782,6 @@ function somaDias(s,n){ const [a,m,d]=s.split("-").map(Number); return iso(new D
 function br(s){ const [a,m,d]=s.split("-"); return d+"/"+m+(+a!==new Date().getFullYear()?"/"+a.slice(2):"") }
 function brData(ms){ return br(iso(new Date(ms))) }
 Object.assign(I,{
-  sol:'<svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><circle cx="7" cy="7" r="2.6" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M7 1v1.6M7 11.4V13M1 7h1.6M11.4 7H13M2.8 2.8l1.1 1.1M10.1 10.1l1.1 1.1M2.8 11.2l1.1-1.1M10.1 3.9l1.1-1.1" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>',
   relogio:'<svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><circle cx="6" cy="6.6" r="4.4" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M6 4.4v2.4l1.5 1M4.6 1h2.8" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>',
   clipe:'<svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M8.6 5.6 5.3 8.9a1.9 1.9 0 0 1-2.7-2.7l3.9-3.9a1.3 1.3 0 0 1 1.8 1.8L4.6 7.8a.6.6 0 0 1-.9-.9l3-3" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg>',
   rep:'<svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M2 5.2A4 4 0 0 1 9.4 3.4L10.3 4.3M10 6.8A4 4 0 0 1 2.6 8.6L1.7 7.7M10.3 1.8v2.5H7.8M1.7 10.2V7.7h2.5" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg>',
@@ -894,7 +906,7 @@ function demo(){
 }
 let pedidos = DEMO ? demo() : carregar();
 let cron=null;
-let aba="abertos", vista=localStorage.getItem(CHAVE_VISTA)||"lista", busca="", filtroPessoa=null, filtroDia=null, aberto=null;
+let aba="abertos", vista=(v=>v==="hoje"?"lista":v)(localStorage.getItem(CHAVE_VISTA)||"lista"), busca="", filtroPessoa=null, filtroDia=null, aberto=null;
 let mesVisto=new Date(); mesVisto.setDate(1);
 const achar = id => pedidos.find(p=>p.id===id);
 
@@ -1095,7 +1107,7 @@ document.querySelectorAll(".aba").forEach(b=>b.onclick=()=>{ aba=b.dataset.aba; 
 
 /* ---------- lista ---------- */
 function dataHTML(p, curtoAtraso){
-  if(p.status==="entregue") return `<span class="data">${p.entregueEm?brData(p.entregueEm):p.data?br(p.data):"—"}</span>`;
+  if(p.status==="entregue") return `<span class="data">${p.entregueEm?(aba==="entregues"&&vista==="lista"?"às "+hora(p.entregueEm):brData(p.entregueEm)):p.data?br(p.data):"—"}</span>`;
   if(!p.data) return '<span class="data sem">Sem data</span>';
   const h=hoje();
   if(p.data<h) return `<span class="data atraso">${curtoAtraso?"":I.alerta}${br(p.data)}</span>`;
@@ -1127,7 +1139,7 @@ function pessoaHTML(p){
 function itemHTML(p){
   return `<div class="item linha st-${p.status}${p.status==="entregue"?" entregue":""}${aberto===p.id?" aberto":""}" data-id="${p.id}" draggable="true" tabindex="0">
     <button class="check${p.status==="entregue"?" ok":""}" title="${p.status==="entregue"?"Reabrir":"Marcar como entregue"}" aria-label="${p.status==="entregue"?"Reabrir":"Marcar como entregue"}">${I.check}</button>
-    <div class="txt"><div class="proj" title="${esc(p.projeto)}"><span class="t">${esc(p.projeto)}</span>${p.status!=="entregue"?`<span class="acoes-l"><button type="button" class="urg-bt${p.urgente?" on":""}" data-ed="urg" title="${p.urgente?"Tirar urgência":"Marcar como urgente"}" aria-label="Urgente" aria-pressed="${p.urgente}">${I.flag}</button><button type="button" class="sol${p.meuDia===hoje()?" on":""}" data-ed="hoje" title="${p.meuDia===hoje()?"Tirar de Meu dia":"Fazer hoje (Meu dia)"}" aria-label="Fazer hoje" aria-pressed="${p.meuDia===hoje()}">${I.sol}</button></span>`:p.urgente?I.flag:""}</div><div class="meta">${metaHTML(p)}</div></div>
+    <div class="txt"><div class="proj" title="${esc(p.projeto)}"><span class="t">${esc(p.projeto)}</span>${p.status!=="entregue"?`<span class="acoes-l"><button type="button" class="urg-bt${p.urgente?" on":""}" data-ed="urg" title="${p.urgente?"Tirar urgência":"Marcar como urgente"}" aria-label="Urgente" aria-pressed="${p.urgente}">${I.flag}</button></span>`:p.urgente?I.flag:""}</div><div class="meta">${metaHTML(p)}</div></div>
     ${pessoaHTML(p)}
     ${p.status==="entregue"?dataHTML(p):`<button type="button" class="cel-data" data-ed="data" data-abrecal title="Mudar entrega">${dataHTML(p)}</button>`}
     <button class="status st-${p.status}" data-st="${p.id}"><i class="dot"></i><span class="lab">${STATUS[p.status].nome}</span>${I.chev}</button>
@@ -1147,19 +1159,12 @@ function grupoDe(p){
   return "depois";
 }
 const GRUPOS=[["atr","Atrasados"],["hoje","Hoje"],["semana","Próximos 7 dias"],["depois","Mais adiante"],["sem","Sem data"]];
-function renderMeuDia(v){
-  const h=hoje(), lim=somaDias(h,3), todos=filtrar(pedidos), ab=todos.filter(p=>p.status!=="entregue");
-  const grupos=[
-    ["atr","Atrasados",ab.filter(p=>p.data&&p.data<h)],
-    ["hoje","Para hoje",ab.filter(p=>!(p.data&&p.data<h) && (p.data===h||p.meuDia===h))],
-    ["semana","Sugestões (próximos 3 dias e urgentes)",ab.filter(p=>p.meuDia!==h && !(p.data&&p.data<=h) && ((p.data&&p.data<=lim)||p.urgente))],
-    ["sem","Entregues hoje",todos.filter(p=>p.status==="entregue"&&p.entregueEm&&iso(new Date(p.entregueEm))===h)]
-  ];
-  const corpo=grupos.map(([k,n,g])=>g.length?`<div class="grupo ${k}">${n} <i>${g.length}</i></div>${g.sort(ordemAberto).map(itemHTML).join("")}`:"").join("");
-  const nHoje=grupos[0][2].length+grupos[1][2].length;
-  const filtro=filtroPessoa||filtroDia||busca.trim();
-  if(!corpo){ v.innerHTML=filtro?vazioHTML():`<div class="vazio"><b>Nada para hoje</b>Passe o mouse num pedido e clique no ${I.sol} para trazê-lo para Meu dia${trazerHTML()}</div>`; return }
-  v.innerHTML=`<div class="tabela">${CAB}${!nHoje&&!filtro?`<div class="md-aviso">${I.sol}<span><b>Nada vence hoje.</b> Clique no sol de uma sugestão para planejar o seu dia.</span></div>`:""}${corpo}</div>`;
+/* rótulo do dia de entrega (aba Entregues): Hoje, Ontem, "Segunda, 07/12" */
+function diaEntregue(d){
+  if(!d) return "Sem data de entrega";
+  const h=hoje(); if(d===h) return "Hoje"; if(d===somaDias(h,-1)) return "Ontem";
+  const [a,m,dd]=d.split("-").map(Number), n=["Domingo","Segunda","Terça","Quarta","Quinta","Sexta","Sábado"][new Date(a,m-1,dd).getDay()];
+  return n+", "+br(d);
 }
 function vazioHTML(){
   const filtro=filtroPessoa||filtroDia||busca.trim();
@@ -1190,7 +1195,8 @@ function renderLista(v){
   if(!itens.length){ v.innerHTML=vazioHTML(); return }
   if(aba==="entregues"){
     itens.sort((a,b)=>(b.entregueEm||0)-(a.entregueEm||0));
-    v.innerHTML=`<div class="tabela">${CAB.replace("Entrega<","Entregue em<")}${itens.map(itemHTML).join("")}</div>`;
+    const dias=[]; for(const p of itens){ const d=p.entregueEm?iso(new Date(p.entregueEm)):""; let g=dias[dias.length-1]; if(!g||g.d!==d) dias.push(g={d,l:[]}); g.l.push(p) }
+    v.innerHTML=`<div class="tabela">${CAB.replace("Entrega<","Entregue em<")}${dias.map(g=>`<div class="grupo ent-dia">${diaEntregue(g.d)} <i>${g.l.length}</i></div>${g.l.map(itemHTML).join("")}`).join("")}</div>`;
     return;
   }
   itens.sort(ordemAberto);
@@ -1262,7 +1268,6 @@ vistaEl.addEventListener("click",e=>{
   const ed=e.target.closest("[data-ed]");
   if(ed){ e.stopPropagation(); const p=achar(ed.closest("[data-id]").dataset.id);
     if(ed.dataset.ed==="urg"){ const on=p.urgente; p.urgente=!on; gravar(); render(); aviso(on?`${curto(p.projeto)} sem urgência`:`${curto(p.projeto)} marcado como urgente`); return }
-    if(ed.dataset.ed==="hoje"){ const on=p.meuDia===hoje(); p.meuDia=on?null:hoje(); gravar(); render(); aviso(on?`${curto(p.projeto)} saiu de Meu dia`:`${curto(p.projeto)} está em Meu dia`); return }
     if(ed.dataset.ed==="quem"){ pesDe===p.id ? fecharPessoa() : abrirPessoa(ed,p); return }
     if(calEstado&&calEstado.ancora===ed){ fecharCal(); return }
     abrirCal(ed,p.data,v=>{ if((v||null)===p.data) return; const msg=comDesfazer(v?`${curto(p.projeto)} → ${rotuloData(v)}`:`${curto(p.projeto)} → sem data`,[p.id]); p.data=v; gravar(); render(); msg(); focoCel(p.id,"data") },p.id);
@@ -1627,7 +1632,7 @@ $("proximas").addEventListener("click",e=>{ const r=e.target.closest(".prox"); i
 
 /* ---------- vista, tema, backup, atalhos ---------- */
 function setVista(v){ vista=v; if(!DEMO) localStorage.setItem(CHAVE_VISTA,v); render() }
-$("vHoje").onclick=()=>setVista("hoje"); $("vLista").onclick=()=>setVista("lista"); $("vQuadro").onclick=()=>setVista("quadro"); $("vSemana").onclick=()=>{ semIni=hoje(); setVista("semana") };
+$("vLista").onclick=()=>setVista("lista"); $("vQuadro").onclick=()=>setVista("quadro"); $("vSemana").onclick=()=>{ semIni=hoje(); setVista("semana") };
 const SOL='<svg width="16" height="16" viewBox="0 0 18 18"><circle cx="9" cy="9" r="3.4" fill="none" stroke="currentColor" stroke-width="1.6"/><g stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M9 1.5v1.8M9 14.7v1.8M1.5 9h1.8M14.7 9h1.8M3.7 3.7l1.3 1.3M13 13l1.3 1.3M3.7 14.3 5 13M13 5l1.3-1.3"/></g></svg>';
 const LUA='<svg width="16" height="16" viewBox="0 0 18 18"><path d="M14.8 11.3A6.4 6.4 0 0 1 6.7 3.2a6.4 6.4 0 1 0 8.1 8.1Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>';
 function setTema(t){ document.documentElement.dataset.tema=t; if(!DEMO) localStorage.setItem(CHAVE_TEMA,t); $("bTema").innerHTML=t==="escuro"?SOL:LUA }
@@ -1670,10 +1675,10 @@ function render(){
   const ab=pedidos.filter(p=>p.status!=="entregue").length;
   $("nAbertos").textContent=ab; $("nEntregues").textContent=pedidos.length-ab;
   document.querySelectorAll(".aba").forEach(b=>{ b.classList.toggle("ativa",b.dataset.aba===aba); b.style.display=vista!=="lista"?"none":"" });
-  $("vLista").classList.toggle("on",vista==="lista"); $("vQuadro").classList.toggle("on",vista==="quadro"); $("vSemana").classList.toggle("on",vista==="semana"); $("vHoje").classList.toggle("on",vista==="hoje");
+  $("vLista").classList.toggle("on",vista==="lista"); $("vQuadro").classList.toggle("on",vista==="quadro"); $("vSemana").classList.toggle("on",vista==="semana");
   const top=vistaEl.scrollTop;
   vistaEl.classList.toggle("vista-sem",vista==="semana");
-  vista==="quadro" ? renderQuadro(vistaEl) : vista==="semana" ? renderSemana(vistaEl) : vista==="hoje" ? renderMeuDia(vistaEl) : renderLista(vistaEl);
+  vista==="quadro" ? renderQuadro(vistaEl) : vista==="semana" ? renderSemana(vistaEl) : renderLista(vistaEl);
   pintarSoltas();
   vistaEl.scrollTop=top;
   renderFiltros(); renderCal();
@@ -1876,6 +1881,92 @@ $("gGrav").addEventListener("click",async e=>{
 });
 
 /* gravações soltas: gravadas sem pedido, depois arrastadas para um */
+/* ---------- notas rápidas ---------- */
+const CHAVE_NOTAS="pedidos.notas";
+let notasR=DEMO?[{id:"n1",txt:"Ligar para a Pessoa Teste B sobre o prazo",criado:Date.now()},{id:"n2",txt:"Ideia: juntar os dois relatórios num só",criado:Date.now()}]:(()=>{ try{ return JSON.parse(localStorage.getItem(CHAVE_NOTAS))||[] }catch{ return [] } })();
+function gravarNotas(){ if(DEMO) return; try{ localStorage.setItem(CHAVE_NOTAS,JSON.stringify(notasR)) }catch{ aviso("Não foi possível salvar neste navegador") } }
+window.addEventListener("storage",e=>{ if(e.key!==CHAVE_NOTAS || DEMO) return;
+  const ed=$("nrLista").querySelector(".nr-ed"), edit=notaEditando&&ed?{v:ed.value,a:ed.selectionStart,b:ed.selectionEnd,n:notasR.find(x=>x.id===notaEditando)}:null;
+  try{ notasR=JSON.parse(e.newValue)||[] }catch{}
+  if(edit && edit.n && !notasR.some(x=>x.id===edit.n.id)) notasR.unshift(edit.n);
+  pintarNotas();
+  if(edit){ const n=$("nrLista").querySelector(".nr-ed"); if(n){ n.value=edit.v; n.focus(); n.setSelectionRange(edit.a,edit.b) } } });
+const I_JOGAR='<svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M2 7h7.5M7 4l3 3-3 3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M12 2.5v9" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>';
+let notaEditando=null;
+function pintarNotas(){
+  $("nNotas").textContent=notasR.length||"";
+  $("nrLista").innerHTML=notasR.map(n=>notaEditando===n.id
+    ?`<div class="nota-r" data-nota="${n.id}"><textarea class="nr-ed" maxlength="2000" aria-label="Editar nota">${esc(n.txt)}</textarea><span></span><button class="gbt excl" data-a="apagar" title="Apagar nota" aria-label="Apagar nota">${I.x}</button></div>`
+    :`<div class="nota-r" draggable="true" data-nota="${n.id}" title="Arraste para um pedido">
+      <button type="button" class="nr-t" data-a="editar" title="${esc(n.txt)}\nClique para editar · arraste para um pedido">${esc(n.txt)}</button>
+      <button class="gbt" data-a="jogar" title="Jogar num pedido" aria-label="Jogar num pedido">${I_JOGAR}</button>
+      <button class="gbt excl" data-a="apagar" title="Apagar nota" aria-label="Apagar nota">${I.x}</button>
+    </div>`).join("");
+  const ed=$("nrLista").querySelector(".nr-ed"); if(ed && document.activeElement!==ed){ ed.focus(); ed.setSelectionRange(ed.value.length,ed.value.length) }
+}
+function ajustarNotaNova(){ const t=$("notaNova"); t.style.height="auto"; t.style.height=Math.min(t.scrollHeight+2,96)+"px" }
+$("notaNova").addEventListener("input",ajustarNotaNova);
+$("notaNova").addEventListener("keydown",e=>{
+  if(e.key!=="Enter"||e.shiftKey||e.isComposing) return; e.preventDefault();
+  const txt=e.target.value.trim(); if(!txt) return;
+  notasR.unshift({id:uid(),txt,criado:Date.now()}); gravarNotas(); e.target.value=""; ajustarNotaNova(); pintarNotas();
+});
+function salvarEdicaoNota(cancelar){
+  const ed=$("nrLista").querySelector(".nr-ed"), id=notaEditando; notaEditando=null; if(!ed||!id){ pintarNotas(); return }
+  const n=notasR.find(x=>x.id===id), txt=ed.value.trim();
+  if(n && !cancelar){ if(txt) n.txt=txt; else { apagarNota(id); return } gravarNotas() }
+  pintarNotas();
+}
+$("nrLista").addEventListener("keydown",e=>{ if(!e.target.classList.contains("nr-ed")) return;
+  if(e.key==="Enter"&&!e.shiftKey&&!e.isComposing){ e.preventDefault(); salvarEdicaoNota() }
+  if(e.key==="Escape"){ e.preventDefault(); e.stopPropagation(); salvarEdicaoNota(true) } });
+$("nrLista").addEventListener("focusout",e=>{ if(e.target.classList.contains("nr-ed")) setTimeout(()=>{ if(notaEditando) salvarEdicaoNota() },0) });
+function voltarNota(n,i){ if(notasR.some(x=>x.id===n.id)) return; notasR.splice(Math.min(i,notasR.length),0,n); gravarNotas(); pintarNotas() }
+function apagarNota(id){
+  const i=notasR.findIndex(x=>x.id===id); if(i<0) return; const n=notasR[i];
+  notasR.splice(i,1); gravarNotas(); pintarNotas();
+  aviso("Nota apagada",()=>{ voltarNota(n,i); return "acao" });
+}
+let notaMenu=null;
+$("nrLista").addEventListener("mousedown",e=>{ if(e.target.closest("[data-a=apagar]") && notaEditando) e.preventDefault() });
+$("nrLista").addEventListener("click",e=>{
+  const b=e.target.closest("[data-a]"); if(!b) return; e.stopPropagation();
+  const id=b.closest(".nota-r").dataset.nota;
+  if(b.dataset.a==="apagar"){ notaEditando=null; apagarNota(id); return }
+  if(b.dataset.a==="editar"){ notaEditando=id; pintarNotas(); return }
+  if(b.dataset.a==="jogar"){ notaMenu=id; abrirMenuNota(b,""); }
+});
+function abrirMenuNota(b,filtro){
+  const m=$("menuMais"), t=semAcento(filtro.trim());
+  const ab=pedidos.filter(p=>p.status!=="entregue" && (!t||semAcento(p.projeto+" "+p.quem).includes(t))).sort(ordemAberto).slice(0,12);
+  m.innerHTML=`<div class="info">Jogar a nota no pedido</div><input class="nr-busca" id="nrBusca" placeholder="Buscar pedido" autocomplete="off" aria-label="Buscar pedido" value="${esc(filtro)}">`
+    +`<div id="nrOpc">${ab.length?ab.map(p=>`<button data-nr="${p.id}"><span class="nome">${esc(p.projeto)}</span></button>`).join(""):`<div class="info">${t?"Nenhum pedido encontrado":"Nenhum pedido em aberto"}</div>`}</div>`;
+  if(!m.classList.contains("on")||!filtro){ m.classList.add("on"); posicionar(m,b,false) }
+  const q=$("nrBusca"); q.focus(); q.setSelectionRange(q.value.length,q.value.length);
+  q.oninput=()=>abrirMenuNota(b,q.value);
+  q.onkeydown=e=>{ if(e.key==="Enter"){ e.preventDefault(); const f=m.querySelector("[data-nr]"); if(f) f.click() } };
+}
+new MutationObserver(()=>{ const m=$("menuMais"); if(m.classList.contains("on")||!notaMenu) return;
+  const id=notaMenu; notaMenu=null; if(m.contains(document.activeElement)){ const s=document.querySelector(`[data-nota="${id}"] [data-a=jogar]`); s?s.focus():document.activeElement.blur() } }).observe($("menuMais"),{attributes:true,attributeFilter:["class"]});
+$("menuMais").addEventListener("click",e=>{ const b=e.target.closest("[data-nr]"); if(b && notaMenu){ const id=notaMenu; notaMenu=null; $("menuMais").classList.remove("on"); jogarNota(id,b.dataset.nr) } });
+function jogarNota(id,pid){
+  const n=notasR.find(x=>x.id===id), p=achar(pid); if(!n||!p) return;
+  const i=notasR.indexOf(n), base=p.notas.replace(/\s+$/,""), sufixo=(base?"\n":"")+n.txt;
+  p.notas=base+sufixo;
+  if(aberto===p.id){ $("gNotas").value=p.notas; if(instantanea) instantanea.notas=p.notas }
+  notasR.splice(i,1); gravarNotas(); gravar(); render(); pintarNotas();
+  aviso(`Nota jogada em “${curto(p.projeto)}”`,()=>{ const q=achar(pid);
+    if(q && q.notas.endsWith(sufixo)){ q.notas=q.notas.slice(0,-sufixo.length); if(aberto===pid){ $("gNotas").value=q.notas; if(instantanea) instantanea.notas=q.notas } }
+    voltarNota(n,i) });
+}
+let arrNota=null;
+document.addEventListener("dragstart",e=>{ const s=e.target.closest&&e.target.closest("[data-nota][draggable=true]"); if(!s) return; arrNota=s.dataset.nota; s.classList.add("arrastando"); e.dataTransfer.effectAllowed="copy"; e.dataTransfer.setData("text/plain",(notasR.find(x=>x.id===arrNota)||{}).txt||"") });
+document.addEventListener("dragend",()=>{ if(!arrNota) return; arrNota=null; document.querySelectorAll(".alvo-g,.nota-r.arrastando").forEach(x=>x.classList.remove("alvo-g","arrastando")) });
+const alvoNota=t=>{ const a=t.closest&&(t.closest("#gaveta.on")||t.closest(".item:not(.th):not(.fantasma),.cartao:not(.fantasma),.prox")); if(!a) return null; const p=achar(a.id==="gaveta"?aberto:a.dataset.id); return p&&p.status!=="entregue"?a:null };
+document.addEventListener("dragover",e=>{ if(!arrNota) return; const a=alvoNota(e.target); document.querySelectorAll(".alvo-g").forEach(x=>{ if(x!==a) x.classList.remove("alvo-g") }); if(a){ e.preventDefault(); e.dataTransfer.dropEffect="copy"; a.classList.add("alvo-g") } });
+document.addEventListener("drop",e=>{ if(!arrNota) return; e.preventDefault(); e.stopPropagation(); const a=alvoNota(e.target), id=arrNota; arrNota=null; document.querySelectorAll(".alvo-g").forEach(x=>x.classList.remove("alvo-g")); const pid=a&&(a.id==="gaveta"?aberto:a.dataset.id); if(pid) jogarNota(id,pid) },true);
+pintarNotas();
+
 const CHAVE_SOLTAS="pedidos.soltas";
 let soltas=DEMO?[]:(()=>{ try{ return JSON.parse(localStorage.getItem(CHAVE_SOLTAS))||[] }catch{ return [] } })();
 function gravarSoltas(){ if(DEMO) return; try{ localStorage.setItem(CHAVE_SOLTAS,JSON.stringify(soltas)) }catch{ aviso("Não foi possível salvar neste navegador") } }
@@ -2175,7 +2266,10 @@ $("egNome").addEventListener("keydown",e=>{ if(e.key==="Enter"){ e.preventDefaul
 function posIndicador(){ const x=(document.querySelector("main .painel").getBoundingClientRect().left+16)/Z+"px"; $("gravando").style.left=x; $("gravPrevia").style.left=x }
 const CHAVE_PREVIA="pedidos.previa";
 function mostrarPrevia(r,vt,som){
-  const v=$("prevVideo"); v.srcObject=new MediaStream([vt]); v.play().catch(()=>{});
+  /* 09/12: a prévia usa uma cópia pequena da tela (480 px, 5 quadros/s). A tela cheia a 30 quadros/s
+     pesava e, com a prévia aparecendo na própria tela gravada, fazia a imagem mudar sem parar. A gravação não muda. */
+  let pt=vt; try{ pt=vt.clone(); r.prevTrack=pt; pt.applyConstraints({width:{max:480},frameRate:{max:5}}).catch(()=>{}) }catch{ pt=vt }
+  const v=$("prevVideo"); v.srcObject=new MediaStream([pt]); v.play().catch(()=>{});
   $("prevNivel").style.width="0"; $("prevNivelBox").hidden=!som;
   if(som){ try{ const an=r.ctx.createAnalyser(); an.fftSize=1024; r.ctx.createMediaStreamSource(som).connect(an); const buf=new Float32Array(an.fftSize);
     r.nivel=setInterval(()=>{ an.getFloatTimeDomainData(buf); let m=0; for(const x of buf) m=Math.max(m,Math.abs(x)); $("prevNivel").style.width=Math.max(0,Math.min(100,(20*Math.log10(m||1e-6)+60)/60*100))+"%" },100) }catch{ $("prevNivelBox").hidden=true } }
@@ -2483,8 +2577,9 @@ async function comecar(pid,depoisDaPasta){
   const r={mr,partes:[],seq:0,rid:uid(),tela,mic,ctx,pid,inicio:Date.now(),comSom,pend:Promise.resolve(),falhou:false};
   rec=r;
   if(navigator.locks) navigator.locks.request("pedidos-rec-"+r.rid,()=>new Promise(ok=>r.soltar=ok)).catch(()=>{});
-  mr.ondataavailable=e=>{ if(!e.data || !e.data.size) return; r.partes.push(e.data); const s=r.seq++;
-    r.pend=r.pend.then(()=>partePoe(r.rid,s,e.data,r.pid,r.inicio,r.comSom)).catch(()=>{ if(!r.falhou){ r.falhou=true; aviso("Sem espaço no navegador: a proteção contra queda parou. Pare e salve logo.",null,10000) } }) };
+  /* 09/12: o pedaço sai da memória assim que está no disco (antes o vídeo inteiro ficava na RAM até o fim) */
+  mr.ondataavailable=e=>{ if(!e.data || !e.data.size) return; const s=r.seq++; r.partes[s]=e.data;
+    r.pend=r.pend.then(()=>partePoe(r.rid,s,e.data,r.pid,r.inicio,r.comSom)).then(()=>{ r.partes[s]=null }).catch(()=>{ if(!r.falhou){ r.falhou=true; aviso("Sem espaço no navegador: a proteção contra queda parou. Pare e salve logo.",null,10000) } }) };
   mr.onstop=()=>salvarGravacao(r);
   tela.getVideoTracks()[0].addEventListener("ended",pararGravacao);
   mr.start(1000);
@@ -2502,11 +2597,17 @@ async function comecar(pid,depoisDaPasta){
 function pararGravacao(){ if(rec && rec.mr.state!=="inactive") rec.mr.stop() }
 async function salvarGravacao(r){
   if(rec===r) rec=null;
-  clearInterval(r.timer); clearInterval(r.nivel); $("prevVideo").srcObject=null; pintarPrevia();
+  clearInterval(r.timer); clearInterval(r.nivel); $("prevVideo").srcObject=null; if(r.prevTrack) r.prevTrack.stop(); pintarPrevia();
   [r.tela,r.mic].forEach(s=>s&&s.getTracks().forEach(t=>t.stop())); r.ctx.close().catch(()=>{});
   $("gravando").classList.remove("on"); document.body.classList.remove("gravando-on");
   if(aberto) pintarGaveta(); pintarBotaoTopo();
-  const blob=new Blob(r.partes,{type:(r.mr.mimeType||"video/webm").split(";")[0]});
+  await r.pend;
+  /* pedaços já gravados no IndexedDB são lidos de lá; se faltar algum, nada é apagado: a recuperação remonta o vídeo ao abrir o app */
+  const ler=async()=>{ const m={}; for(const x of (await bancoOp("partes","readonly",st=>st.getAll(IDBKeyRange.bound(r.rid+"_",r.rid+"_￿"))))||[]) m[x.seq]=x.blob; return m };
+  let doDisco={}; if(r.partes.some(x=>x===null)) for(let t=0;t<2;t++){ try{ doDisco=await ler(); break }catch{} }
+  const pedacos=r.partes.map((x,i)=>x||doDisco[i]);
+  if(pedacos.some(x=>!x)){ aviso("Não consegui montar o vídeo agora. Ele continua guardado no navegador e volta sozinho quando o app abrir de novo",null,15000); if(r.soltar) r.soltar(); return }
+  const blob=new Blob(pedacos.filter(Boolean),{type:(r.mr.mimeType||"video/webm").split(";")[0]});
   if(!blob.size){ aviso("A gravação ficou vazia e não foi salva"); await r.pend; partesTira(r.rid).catch(()=>{}); if(r.soltar) r.soltar(); return }
   const noBanco=await guardarVideo(blob,r.pid,{criado:r.inicio,dur:Math.round((Date.now()-r.inicio)/1000),som:r.comSom});
   await r.pend; if(noBanco) await partesTira(r.rid).catch(()=>{});
@@ -2599,10 +2700,10 @@ function checarLembretes(forcar){
     novos.forEach(p=>av[p.id+":"+k]=h);
     resumo.push(`${nome}: ${l.length}`);
     if(lembAtivo()){ try{ const n=new Notification(`${nome} (${l.length})`,{body:novos.slice(0,5).map(p=>"• "+p.projeto+(p.quem?" — "+p.quem:"")).join("\n")+(novos.length>5?`\n+${novos.length-5}`:""),tag:"pedidos-"+k,requireInteraction:k!=="amanha"});
-      n.onclick=()=>{ window.focus(); if(novos.length===1) abrirGaveta(novos[0].id); else setVista("hoje"); n.close() } }catch{} }
+      n.onclick=()=>{ window.focus(); if(novos.length===1) abrirGaveta(novos[0].id); else { aba="abertos"; setVista("lista") } n.close() } }catch{} }
   }
   localStorage.setItem(CHAVE_AVISADOS,JSON.stringify(av));
-  if(resumo.length && (forcar || !lembAppMostrado) && !desfazerFn){ lembAppMostrado=true; aviso(resumo.join(" · "),()=>{ setVista("hoje"); return "acao" },9000,"Ver Meu dia") }
+  if(resumo.length && (forcar || !lembAppMostrado) && !desfazerFn){ lembAppMostrado=true; aviso(resumo.join(" · "),()=>{ aba="abertos"; setVista("lista"); return "acao" },9000,"Ver lista") }
 }
 setInterval(()=>checarLembretes(false),15*60000);
 document.addEventListener("visibilitychange",()=>{ if(!document.hidden) checarLembretes(false) });
@@ -2665,7 +2766,6 @@ function itensPedido(p,el){
   const h=hoje(), ent=p.status==="entregue", meuCron=cron&&cron.pid===p.id;
   return [
     {t:"Abrir",ic:I.abrir,fn:()=>abrirGaveta(p.id),tecla:"Enter"},
-    !ent&&{t:p.meuDia===h?"Tirar de Meu dia":"Fazer hoje",ic:I.sol,fn:()=>{ const msg=comDesfazer(p.meuDia===h?`${curto(p.projeto)} fora de Meu dia`:`${curto(p.projeto)} em Meu dia`,[p.id]); p.meuDia=p.meuDia===h?null:h; gravar(); render(); msg() }},
     !ent&&{t:"Mudar entrega…",ic:I.cal,fn:()=>{ const a=document.querySelector(`[data-id="${p.id}"] [data-ed="data"]`)||document.querySelector(`[data-id="${p.id}"]`)||el; abrirCal(a,p.data,v=>{ if((v||null)===p.data) return; const msg=comDesfazer(v?`${curto(p.projeto)} → ${rotuloData(v)}`:`${curto(p.projeto)} → sem data`,[p.id]); p.data=v; gravar(); render(); msg() },p.id) }},
     {t:p.urgente?"Tirar urgência":"Marcar como urgente",ic:I.flag.replace('class="flag"',''),fn:()=>{ const msg=comDesfazer(p.urgente?`${curto(p.projeto)} sem urgência`:`${curto(p.projeto)} urgente`,[p.id]); p.urgente=!p.urgente; gravar(); render(); msg() }},
     {sep:1},{titulo:"Status"},

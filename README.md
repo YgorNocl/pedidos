@@ -7,13 +7,15 @@ Lista de pedidos pessoal num **único arquivo HTML**: não tem servidor, nem ins
 ## O que faz
 - **Captura numa linha só:** nome do pedido, quem pediu, entrega e urgente. A tecla Enter salva.
 - **Calendário de entrega com carga por dia:** mostra quantas entregas cada dia já tem, como ao marcar uma reunião.
-- **Vistas:** Meu dia, Lista, Semana (arrastar muda a data) e Quadro (arrastar muda o status).
+- **Vistas:** Lista, Semana (arrastar muda a data) e Quadro (arrastar muda o status). A aba Entregues separa os pedidos pelo dia da entrega.
+- **Notas rápidas:** bloco fixo na lateral. Enter salva a nota. Para levar uma nota a um pedido, arraste-a para ele ou clique na seta; o texto vai para as anotações do pedido.
 - **Pedidos recorrentes:** diário útil, semanal e mensal.
 - **No pedido:** cronômetro por pedido, checklist, anotações, anexos (colar um print com Ctrl+V) e histórico automático.
 - **Gravação de tela com som:**
   - Grava a tela inteira, o áudio do sistema e o microfone.
   - Aplica redução de ruído no microfone e cancelamento de eco das chamadas.
   - A gravação pode ser feita a qualquer momento e depois arrastada para um pedido.
+  - Leve: a prévia usa uma cópia pequena da tela (480 px, 5 quadros/s), e o vídeo vai para o disco a cada segundo em vez de ficar na memória. A qualidade da gravação não muda.
 - **Botão direito em qualquer pedido:** abrir, mudar status, mudar entrega, duplicar ou excluir (com Desfazer).
 - **Outros:** lembretes do Windows, resumo da semana para colar no Teams ou no e-mail, temas claro e escuro.
 
