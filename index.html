@@ -306,6 +306,10 @@ button.pessoa:focus-visible,.cel-data:focus-visible{outline:2px solid var(--acao
 .nota-r .nr-ed{width:100%;resize:none;font-size:13px;line-height:1.4;padding:4px 6px;min-height:52px}
 .nota-r .gbt{margin-top:1px}
 .menu .nr-busca{margin:4px 0 6px}
+.menu.m-nota{width:300px;max-width:calc(100vw - 16px)}
+.menu.m-nota [data-nr]{width:100%}
+.menu.m-nota [data-nr] .nome{display:block;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:left}
+.menu.m-nota .nr-busca{width:100%;box-sizing:border-box}
 .soltas{border-top:1px solid var(--line);padding:12px 8px 8px 16px;flex:none;max-height:40%;overflow:auto}
 .soltas h3{font-size:11px;color:var(--dim);text-transform:uppercase;letter-spacing:.05em;height:28px;display:flex;align-items:center;font-weight:600;gap:6px}
 .soltas .dica{font-size:11px;color:var(--dim);font-weight:500;margin:-4px 0 8px}
@@ -1942,13 +1946,14 @@ function abrirMenuNota(b,filtro){
   const ab=pedidos.filter(p=>p.status!=="entregue" && (!t||semAcento(p.projeto+" "+p.quem).includes(t))).sort(ordemAberto).slice(0,12);
   m.innerHTML=`<div class="info">Jogar a nota no pedido</div><input class="nr-busca" id="nrBusca" placeholder="Buscar pedido" autocomplete="off" aria-label="Buscar pedido" value="${esc(filtro)}">`
     +`<div id="nrOpc">${ab.length?ab.map(p=>`<button data-nr="${p.id}"><span class="nome">${esc(p.projeto)}</span></button>`).join(""):`<div class="info">${t?"Nenhum pedido encontrado":"Nenhum pedido em aberto"}</div>`}</div>`;
+  m.classList.add("m-nota");
   if(!m.classList.contains("on")||!filtro){ m.classList.add("on"); posicionar(m,b,true) }
   else{ const r=m.getBoundingClientRect(); if(r.bottom>innerHeight-8) m.style.top=Math.max(8,innerHeight-8-r.height)/Z+"px" }
   const q=$("nrBusca"); q.focus(); q.setSelectionRange(q.value.length,q.value.length);
   q.oninput=()=>abrirMenuNota(b,q.value);
   q.onkeydown=e=>{ if(e.key==="Enter"){ e.preventDefault(); const f=m.querySelector("[data-nr]"); if(f) f.click() } };
 }
-new MutationObserver(()=>{ const m=$("menuMais"); if(m.classList.contains("on")||!notaMenu) return;
+new MutationObserver(()=>{ const m=$("menuMais"); if(!m.classList.contains("on") && m.classList.contains("m-nota")) m.classList.remove("m-nota"); if(m.classList.contains("on")||!notaMenu) return;
   const id=notaMenu; notaMenu=null; if(m.contains(document.activeElement)){ const s=document.querySelector(`[data-nota="${id}"] [data-a=jogar]`); s?s.focus():document.activeElement.blur() } }).observe($("menuMais"),{attributes:true,attributeFilter:["class"]});
 $("menuMais").addEventListener("click",e=>{ const b=e.target.closest("[data-nr]"); if(b && notaMenu){ const id=notaMenu; notaMenu=null; $("menuMais").classList.remove("on"); jogarNota(id,b.dataset.nr) } });
 function jogarNota(id,pid){
