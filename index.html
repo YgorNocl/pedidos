@@ -1314,8 +1314,9 @@ function abrirMenu(id, el){
 }
 function posicionar(m, el, direita){
   const r=el.getBoundingClientRect(), h=m.offsetHeight*Z, w=m.offsetWidth*Z;
-  m.style.left=Math.max(8,direita?r.right-w:r.left)/Z+"px";
-  m.style.top=(r.bottom+4+h>innerHeight ? r.top-4-h : r.bottom+4)/Z+"px";
+  const x=direita?r.right-w:r.left, y=r.bottom+4+h>innerHeight ? r.top-4-h : r.bottom+4;
+  m.style.left=Math.max(8,Math.min(x,innerWidth-w-8))/Z+"px";
+  m.style.top=Math.max(8,Math.min(y,innerHeight-h-8))/Z+"px";
 }
 menu.addEventListener("click",e=>{
   const b=e.target.closest("button"); if(!b) return;
@@ -1941,7 +1942,8 @@ function abrirMenuNota(b,filtro){
   const ab=pedidos.filter(p=>p.status!=="entregue" && (!t||semAcento(p.projeto+" "+p.quem).includes(t))).sort(ordemAberto).slice(0,12);
   m.innerHTML=`<div class="info">Jogar a nota no pedido</div><input class="nr-busca" id="nrBusca" placeholder="Buscar pedido" autocomplete="off" aria-label="Buscar pedido" value="${esc(filtro)}">`
     +`<div id="nrOpc">${ab.length?ab.map(p=>`<button data-nr="${p.id}"><span class="nome">${esc(p.projeto)}</span></button>`).join(""):`<div class="info">${t?"Nenhum pedido encontrado":"Nenhum pedido em aberto"}</div>`}</div>`;
-  if(!m.classList.contains("on")||!filtro){ m.classList.add("on"); posicionar(m,b,false) }
+  if(!m.classList.contains("on")||!filtro){ m.classList.add("on"); posicionar(m,b,true) }
+  else{ const r=m.getBoundingClientRect(); if(r.bottom>innerHeight-8) m.style.top=Math.max(8,innerHeight-8-r.height)/Z+"px" }
   const q=$("nrBusca"); q.focus(); q.setSelectionRange(q.value.length,q.value.length);
   q.oninput=()=>abrirMenuNota(b,q.value);
   q.onkeydown=e=>{ if(e.key==="Enter"){ e.preventDefault(); const f=m.querySelector("[data-nr]"); if(f) f.click() } };
