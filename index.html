@@ -456,7 +456,7 @@ button.pessoa:focus-visible,.cel-data:focus-visible{outline:2px solid var(--acao
 .grav-vazio{font-size:13px;color:var(--dim)}
 .player{width:100%;aspect-ratio:16/9;max-height:240px;border-radius:var(--r);background:#000;display:block}
 .player[hidden]{display:none}
-.gravando{position:fixed;left:24px;bottom:24px;z-index:45;height:44px;border-radius:22px;background:#1A1523;color:#fff;display:none;align-items:center;gap:10px;padding:0 4px 0 16px;box-shadow:var(--sombra);font-weight:600;max-width:440px;font-size:13px}
+.gravando{position:fixed;left:24px;bottom:24px;z-index:45;height:44px;border-radius:22px;background:#1A1523;color:#fff;display:none;align-items:center;gap:10px;padding:0 4px 0 16px;box-shadow:var(--sombra);font-weight:600;max-width:540px;font-size:13px}
 .gravando.on{display:flex}
 .gravando .rec{width:10px;height:10px;border-radius:5px;background:#FF5449;animation:pulso 1.2s ease-in-out infinite;flex:none}
 @keyframes pulso{50%{opacity:.35}}
@@ -469,6 +469,23 @@ body.previa-on .toast{bottom:268px}
 .gravando .olho{width:36px;padding:0;justify-content:center;background:#3A3346}
 .gravando .olho:hover{background:#4A4258}
 .gravando .olho.off{color:#9A92A8}
+.gravando .marca{background:#3A3346;color:#FFD66B}
+.gravando .marca:hover{background:#4A4258}
+.gravando .marca span{color:#fff}
+.gravando .marca b{font-variant-numeric:tabular-nums;color:#FFD66B}
+.gravando .marca b:empty{display:none}
+.gravando .marca.pisca{animation:piscaMarca .5s ease-out}
+@keyframes piscaMarca{0%{background:#FFD66B;color:#1A1523}100%{background:#3A3346}}
+.marcas{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.marcas[hidden]{display:none}
+.marcas button{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 10px;border-radius:14px;border:1px solid var(--line);background:var(--card);color:var(--fg);font-weight:600;font-size:12.5px;font-variant-numeric:tabular-nums;cursor:pointer}
+.marcas button svg{color:#E0A100}
+.marcas button:hover{border-color:var(--acao);color:var(--acao)}
+.marcas .rot-m{font-size:12px;color:var(--fg2);align-self:center;margin-right:2px}
+#egMarcas{position:absolute;inset:0;pointer-events:none}
+#egMarcas i.fora{opacity:.35}
+#egMarcas i{position:absolute;top:-4px;bottom:-4px;width:3px;margin-left:-1.5px;border-radius:2px;background:#E0A100;pointer-events:auto;cursor:pointer}
+.g-t .n-marcas{color:#B07D00;font-weight:600}
 .grav-previa{position:fixed;left:24px;bottom:76px;z-index:45;width:288px;padding:6px;border-radius:12px;background:#1A1523;box-shadow:var(--sombra);display:none}
 .grav-previa.on{display:block}
 .grav-previa video{width:100%;aspect-ratio:16/9;border-radius:8px;background:#000;display:block;object-fit:contain}
@@ -721,6 +738,7 @@ header .cron button{background:#fff;color:#4A2072}
       <div class="grav-cab"><span class="rot">Gravações</span><span class="grav-local" id="gLocal"></span></div>
       <div id="gGrav"></div>
       <video class="player" id="gPlayer" controls hidden></video>
+      <div class="marcas" id="gMarcas" hidden></div>
     </div>
     <details class="campo g-hist" id="gHistBox"><summary class="rot">Histórico</summary><div class="hist" id="gHist"></div></details>
   </div>
@@ -732,17 +750,17 @@ header .cron button{background:#fff;color:#4A2072}
 <div class="menu" id="menuMais"></div>
 <div class="menu" id="pesPop"></div>
 <div class="menu ctx" id="ctx" role="menu"></div>
-<div class="mini-player" id="miniPlayer"><div class="mp-topo"><span id="mpTit"></span><button class="gbt" id="mpFechar" aria-label="Fechar vídeo"><svg width="10" height="10" viewBox="0 0 10 10"><path d="m2 2 6 6M8 2 2 8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button></div><video id="mpVideo" controls></video></div>
+<div class="mini-player" id="miniPlayer"><div class="mp-topo"><span id="mpTit"></span><button class="gbt" id="mpFechar" aria-label="Fechar vídeo"><svg width="10" height="10" viewBox="0 0 10 10"><path d="m2 2 6 6M8 2 2 8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button></div><video id="mpVideo" controls></video><div class="marcas" id="mpMarcas" hidden></div></div>
 <div class="calpop" id="calpop" role="dialog" aria-label="Escolher data de entrega"></div>
 <input type="file" id="arq" accept=".json,application/json" class="sr">
-<div class="gravando" id="gravando"><span class="rec"></span><span class="tempo" id="gravTempo">00:00</span><span class="gnome" id="gravNome"></span><button class="olho" id="gravOlho"></button><button id="gravParar"><i></i>Parar e salvar</button></div>
+<div class="gravando" id="gravando"><span class="rec"></span><span class="tempo" id="gravTempo">00:00</span><span class="gnome" id="gravNome"></span><button class="olho" id="gravOlho"></button><button class="marca" id="gravMarca" title="Marcar este momento (tecla M)" aria-label="Marcar este momento"><svg width="12" height="14" viewBox="0 0 12 14" aria-hidden="true"><path d="M2 13V1.5h7.5l-1.8 2.8 1.8 2.8H2" fill="currentColor" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg><span>Marcar</span><b id="gravMarcaN"></b></button><button id="gravParar"><i></i>Parar e salvar</button></div>
 <div class="grav-previa" id="gravPrevia"><video id="prevVideo" muted playsinline></video><div class="nivel" id="prevNivelBox" title="Volume do som gravado"><i id="prevNivel"></i></div></div>
 <div class="modal" id="editGrav" role="dialog" aria-label="Editar gravação"><div class="m-topo"><h2>Editar gravação</h2><button class="g-fechar" id="egFechar" aria-label="Fechar"><svg width="14" height="14" viewBox="0 0 14 14"><path d="m3 3 8 8M11 3l-8 8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button></div>
   <div class="m-corpo eg-corpo">
     <label class="campo"><span class="rot">Nome</span><input id="egNome" maxlength="80" autocomplete="off"></label>
     <video class="eg-video" id="egVideo" controls></video>
     <div class="campo"><span class="rot">Cortar</span>
-      <div class="eg-trilha" id="egTrilha"><div class="eg-fica" id="egFicaBar"></div><div class="eg-pos" id="egPos"></div><button class="eg-alca" id="egIni" aria-label="Início do vídeo cortado"></button><button class="eg-alca" id="egFim" aria-label="Fim do vídeo cortado"></button></div>
+      <div class="eg-trilha" id="egTrilha"><div class="eg-fica" id="egFicaBar"></div><div id="egMarcas"></div><div class="eg-pos" id="egPos"></div><button class="eg-alca" id="egIni" aria-label="Início do vídeo cortado"></button><button class="eg-alca" id="egFim" aria-label="Fim do vídeo cortado"></button></div>
     </div>
     <div class="eg-linha"><span><button class="btn" id="egIniAqui">Início aqui</button><span id="egIniTxt">00:00</span></span><span class="fica" id="egFicaTxt"></span><span><span id="egFimTxt">00:00</span><button class="btn" id="egFimAqui">Fim aqui</button></span></div>
     <span class="eg-dica" id="egDica" hidden></span>
@@ -1851,7 +1869,7 @@ function pintarGravacoes(p){
     const onde=g.onde==="pasta"?"na pasta":g.onde==="downloads"?"em Downloads":"no navegador";
     return `<div class="grav-item${tocando===g.id?" tocando":""}" data-g="${g.id}">
       <button class="gbt play" data-a="ver" title="${tocando===g.id?"Fechar vídeo":"Assistir"}" aria-label="${tocando===g.id?"Fechar vídeo":"Assistir"}">${tocando===g.id?I.stop:I.play}</button>
-      <span class="g-t" title="${esc(dicaGrav(g)+"\n"+(g.arquivo?g.arquivo+" · ":"")+onde)}">${esc(tituloGrav(g))}${subGrav(g)}${g.recuperada?"<small>recuperada</small>":""}${g.som?"":"<small>sem som</small>"}</span>
+      <span class="g-t" title="${esc(dicaGrav(g)+"\n"+(g.arquivo?g.arquivo+" · ":"")+onde)}">${esc(tituloGrav(g))}${subGrav(g)}${g.recuperada?"<small>recuperada</small>":""}${g.som?"":"<small>sem som</small>"}${g.marcas&&g.marcas.length?`<small class="n-marcas">${g.marcas.length} ${g.marcas.length>1?"marcas":"marca"}</small>`:""}</span>
       <span class="g-d">${mmss(g.dur)}</span>
       <button class="gbt" data-a="editar" title="Editar nome e cortar" aria-label="Editar nome e cortar">${I.lapis}</button>
       <button class="gbt" data-a="baixar" title="Baixar cópia" aria-label="Baixar cópia">${I.baixar}</button>
@@ -1860,7 +1878,7 @@ function pintarGravacoes(p){
 }
 $("gLocal").addEventListener("click",e=>{ const b=e.target.closest("[data-a]"); if(!b) return; b.dataset.a==="reconectar"?reconectarPasta():escolherPasta() });
 function fecharPlayer(){
-  const v=$("gPlayer"); v.pause(); v.removeAttribute("src"); v.load(); v.hidden=true; tocando=null;
+  const v=$("gPlayer"); v.pause(); v.removeAttribute("src"); v.load(); v.hidden=true; tocando=null; $("gMarcas").hidden=true;
   if(urlPlayer){ URL.revokeObjectURL(urlPlayer); urlPlayer=null }
 }
 $("gGrav").addEventListener("click",async e=>{
@@ -1877,10 +1895,10 @@ $("gGrav").addEventListener("click",async e=>{
   if(b.dataset.a==="baixar"){ baixar(blob,nomeArquivo(p,g)); return }
   if(tocando===gid){ fecharPlayer(); pintarGaveta(); return }
   fecharPlayer(); tocando=gid; urlPlayer=URL.createObjectURL(blob);
-  const v=$("gPlayer"); v.src=urlPlayer; v.hidden=false;
+  const v=$("gPlayer"); delete v.dataset.alvo; v.src=urlPlayer; v.hidden=false; pintarMarcas($("gMarcas"),g,()=>$("gPlayer"));
   v.onloadedmetadata=()=>{
-    if(v.duration===Infinity){ v.addEventListener("durationchange",()=>{ v.currentTime=0; v.play().catch(()=>{}) },{once:true}); v.currentTime=1e7 }
-    else v.play().catch(()=>{});
+    if(v.duration===Infinity){ v.addEventListener("durationchange",()=>{ v.currentTime=Math.min(+(v.dataset.alvo||0),Math.max(0,v.duration-0.5)); delete v.dataset.alvo; v.play().catch(()=>{}) },{once:true}); v.currentTime=1e7 }
+    else{ if(v.dataset.alvo){ v.currentTime=+v.dataset.alvo; delete v.dataset.alvo } v.play().catch(()=>{}) }
   };
   pintarGaveta(); v.scrollIntoView({block:"nearest",behavior:"smooth"});
 });
@@ -2002,7 +2020,7 @@ $("soltas").addEventListener("click",async e=>{
   }
   let blob; try{ blob=await bancoPor(gid) }catch{}
   if(!blob){ aviso(g.arquivo?`Abra o arquivo “${g.arquivo}” ${g.onde==="pasta"?"na pasta gravacoes":"em Downloads"}`:"O vídeo não está neste navegador"); return }
-  abrirMini(blob,tituloGrav(g));
+  abrirMini(blob,tituloGrav(g),g);
 });
 $("menuMais").addEventListener("click",e=>{ const b=e.target.closest("[data-lg]"); if(b && soltaMenu){ const gid=soltaMenu; soltaMenu=null; ligarSolta(gid,b.dataset.lg) } });
 function ligarSolta(gid,pid){
@@ -2021,9 +2039,9 @@ const alvoSolta=t=>t.closest&&(t.closest("#gaveta.on")||t.closest(".item:not(.th
 document.addEventListener("dragover",e=>{ if(!arrSolta) return; const a=alvoSolta(e.target); document.querySelectorAll(".alvo-g").forEach(x=>{ if(x!==a) x.classList.remove("alvo-g") }); if(a){ e.preventDefault(); e.dataTransfer.dropEffect="link"; a.classList.add("alvo-g") } });
 document.addEventListener("drop",e=>{ if(!arrSolta) return; e.preventDefault(); const a=alvoSolta(e.target), gid=arrSolta; arrSolta=null; document.querySelectorAll(".alvo-g").forEach(x=>x.classList.remove("alvo-g")); const pid=a&&(a.id==="gaveta"?aberto:a.dataset.id); if(pid) ligarSolta(gid,pid) });
 let urlMini=null;
-function abrirMini(blob,tit){
-  fecharMini(); urlMini=URL.createObjectURL(blob); const v=$("mpVideo"); $("mpTit").textContent=tit; $("mpTit").title=tit; v.src=urlMini; $("miniPlayer").classList.add("on");
-  v.onloadedmetadata=()=>{ if(v.duration===Infinity){ v.addEventListener("durationchange",()=>{ v.currentTime=0; v.play().catch(()=>{}) },{once:true}); v.currentTime=1e7 } else v.play().catch(()=>{}) };
+function abrirMini(blob,tit,g){
+  fecharMini(); urlMini=URL.createObjectURL(blob); const v=$("mpVideo"); delete v.dataset.alvo; pintarMarcas($("mpMarcas"),g,()=>$("mpVideo")); $("mpTit").textContent=tit; $("mpTit").title=tit; v.src=urlMini; $("miniPlayer").classList.add("on");
+  v.onloadedmetadata=()=>{ if(v.duration===Infinity){ v.addEventListener("durationchange",()=>{ v.currentTime=Math.min(+(v.dataset.alvo||0),Math.max(0,v.duration-0.5)); delete v.dataset.alvo; v.play().catch(()=>{}) },{once:true}); v.currentTime=1e7 } else{ if(v.dataset.alvo){ v.currentTime=+v.dataset.alvo; delete v.dataset.alvo } v.play().catch(()=>{}) } };
 }
 function fecharMini(){ const v=$("mpVideo"); v.pause(); v.removeAttribute("src"); v.load(); $("miniPlayer").classList.remove("on"); if(urlMini){ URL.revokeObjectURL(urlMini); urlMini=null } }
 $("mpFechar").onclick=fecharMini;
@@ -2151,7 +2169,7 @@ async function abrirEdicao(gid,estado){
   if(ed) fecharEdicao(true);
   if(tocando===gid){ fecharPlayer(); if(aberto) pintarGaveta() }
   fecharMini();
-  const meu=ed={gid,blob,dur:0,ini:0,fim:0,kfs:null,url:URL.createObjectURL(blob),nome0:a.g.nome||""};
+  const meu=ed={gid,blob,dur:0,ini:0,fim:0,kfs:null,url:URL.createObjectURL(blob),nome0:a.g.nome||"",marcas:(a.g.marcas||[]).slice()};
   $("egNome").value=estado?estado.nome:meu.nome0; $("egNome").placeholder=`${brData(a.g.criado)}, ${hora(a.g.criado)}`;
   $("egOriginal").hidden=!a.g.orig; $("egSalvar").disabled=false; $("egSalvar").textContent="Salvar";
   const v=$("egVideo"); v.src=meu.url;
@@ -2168,6 +2186,7 @@ function pintarCorte(){
   if(!ed) return;
   const d=ed.dur, pct=x=>d?(x/d*100)+"%":"0%", lendo=!d||ed.kfs==null, semIni=!lendo&&ed.kfs.length<=1;
   $("egIni").style.left=pct(ed.ini); $("egFim").style.left=pct(d?ed.fim:0);
+  $("egMarcas").innerHTML=d?ed.marcas.filter(t=>t<=d).map(t=>`<i data-t="${t}"${t<ed.ini||t>ed.fim?' class="fora"':""} style="left:${pct(t)}" title="Marca em ${mmss(Math.floor(t))}${t<ed.ini||t>ed.fim?" (sai no corte)":""}"></i>`).join(""):"";
   $("egFicaBar").style.left=pct(ed.ini); $("egFicaBar").style.width=pct(d?ed.fim-ed.ini:0);
   $("egIniTxt").textContent=mmss(ed.ini); $("egFimTxt").textContent=mmss(d?Math.round(ed.fim):0);
   $("egFicaTxt").textContent=d?"Fica "+mmss(Math.round(ed.fim-ed.ini)):"Carregando…";
@@ -2204,7 +2223,7 @@ for(const [id,qual] of [["egIni","ini"],["egFim","fim"]]){
     if(n!=null) moverCorte("ini",n);
   });
 }
-$("egTrilha").addEventListener("pointerdown",e=>{ if(e.target.closest(".eg-alca")||!ed||!ed.dur) return; $("egVideo").currentTime=tempoNaTrilha(e); pintarPos() });
+$("egTrilha").addEventListener("pointerdown",e=>{ if(e.target.closest(".eg-alca")||!ed||!ed.dur) return; const m=e.target.closest("#egMarcas i"); $("egVideo").currentTime=m?+m.dataset.t:tempoNaTrilha(e); pintarPos() });
 $("egIniAqui").onclick=()=>moverCorte("ini",$("egVideo").currentTime);
 $("egFimAqui").onclick=()=>moverCorte("fim",$("egVideo").currentTime);
 $("egVideo").addEventListener("timeupdate",()=>{ const v=$("egVideo"); pintarPos(); if(ed&&ed.dur&&!v.paused&&v.currentTime>=ed.fim){ v.pause(); v.currentTime=ed.fim } });
@@ -2229,8 +2248,9 @@ async function salvarEdicao(){
     if(corta) r=await cortarWebm(e.blob,e.ini,e.fim);
     if(nome) g.nome=nome; else delete g.nome;
     if(corta){
-      if(criouOrig){ await bancoOp("grav","readwrite",s=>s.put({id:g.id+"~orig",blob:e.blob,criado:Date.now(),orig:true})); g.orig={arquivo:g.arquivo||null,onde:g.onde||null,dur:g.dur} }
+      if(criouOrig){ await bancoOp("grav","readwrite",s=>s.put({id:g.id+"~orig",blob:e.blob,criado:Date.now(),orig:true})); g.orig={arquivo:g.arquivo||null,onde:g.onde||null,dur:g.dur,...(g.marcas?{marcas:g.marcas.slice()}:{})} }
       g.cortada=Date.now(); g.dur=Math.max(1,Math.round(r.fim-r.ini));
+      if(g.marcas){ const ms=g.marcas.filter(t=>t>=r.ini&&t<=r.fim).map(t=>Math.round((t-r.ini)*10)/10); if(ms.length) g.marcas=ms; else delete g.marcas }
       await bancoPoe(g.id,r.blob,metaGrav(g,p));
       d=await noDisco(p||{projeto:"gravacao"},g,r.blob); g.arquivo=d.arquivo; g.onde=d.onde;
     }
@@ -2257,7 +2277,7 @@ async function restaurarOriginal(){
   const antes=clonar(g);
   try{ await bancoPoe(g.id,ob,metaGrav(g,p)) }catch{ aviso("Não consegui restaurar. Nada foi alterado"); return }
   const nome=$("egNome").value.trim().slice(0,80); if(nome) g.nome=nome; else delete g.nome;
-  g.arquivo=g.orig.arquivo; g.onde=g.orig.onde; g.dur=g.orig.dur; delete g.orig; delete g.cortada;
+  g.arquivo=g.orig.arquivo; g.onde=g.orig.onde; g.dur=g.orig.dur; if(g.orig.marcas) g.marcas=g.orig.marcas; delete g.orig; delete g.cortada;
   bancoOp("grav","readwrite",s=>{ s.delete(g.id+"~orig"); const q=s.get(g.id); q.onsuccess=()=>{ if(q.result) s.put({...q.result,g:clonar(g)}) } }).catch(()=>{});
   salvarDono(p); fecharEdicao(true);
   aviso("Gravação original restaurada",()=>{
@@ -2581,7 +2601,8 @@ async function comecar(pid,depoisDaPasta){
   let mr;
   try{ mr=new MediaRecorder(final,tipo?{mimeType:tipo,videoBitsPerSecond:4000000,audioBitsPerSecond:128000,videoKeyFrameIntervalDuration:3000}:{videoKeyFrameIntervalDuration:3000}) }
   catch{ [tela,mic].forEach(s=>s&&s.getTracks().forEach(t=>t.stop())); ctx.close(); aviso("Não foi possível iniciar a gravação"); return }
-  const r={mr,partes:[],seq:0,rid:uid(),tela,mic,ctx,pid,inicio:Date.now(),comSom,pend:Promise.resolve(),falhou:false};
+  const r={mr,partes:[],seq:0,rid:uid(),tela,mic,ctx,pid,inicio:Date.now(),comSom,pend:Promise.resolve(),falhou:false,marcas:[]};
+  $("gravMarcaN").textContent="";
   rec=r;
   if(navigator.locks) navigator.locks.request("pedidos-rec-"+r.rid,()=>new Promise(ok=>r.soltar=ok)).catch(()=>{});
   /* 09/12: o pedaço sai da memória assim que está no disco (antes o vídeo inteiro ficava na RAM até o fim) */
@@ -2602,6 +2623,32 @@ async function comecar(pid,depoisDaPasta){
   else if(!comSom) aviso("Gravando sem som: permita o microfone ou marque “Compartilhar áudio do sistema”");
 }
 function pararGravacao(){ if(rec && rec.mr.state!=="inactive") rec.mr.stop() }
+/* marcas: momentos importantes durante a gravação (segundos desde o início); guardadas também no navegador para a recuperação de queda */
+const CHAVE_MARCAS="pedidos.marcas.";
+function marcar(){
+  if(!rec || rec.mr.state==="inactive") return;
+  const t=Math.round((Date.now()-rec.inicio)/100)/10, b=$("gravMarca"), ult=rec.marcas[rec.marcas.length-1];
+  if(ult!=null && t-ult<1){ b.classList.remove("pisca"); void b.offsetWidth; b.classList.add("pisca"); return }
+  rec.marcas.push(t);
+  try{ localStorage.setItem(CHAVE_MARCAS+rec.rid,JSON.stringify(rec.marcas)) }catch{}
+  $("gravMarcaN").textContent=rec.marcas.length; b.classList.remove("pisca"); void b.offsetWidth; b.classList.add("pisca");
+}
+$("gravMarca").onclick=e=>{ marcar(); e.currentTarget.blur() };
+/* tecla M marca com o site em foco, em qualquer tela (gaveta, edição, menus); só não marca dentro de um campo de texto, onde o M é digitado */
+window.addEventListener("keydown",e=>{
+  if(!rec || e.ctrlKey || e.metaKey || e.altKey || e.code!=="KeyM") return;
+  const a=document.activeElement; if(a && (/INPUT|TEXTAREA/.test(a.tagName)&&!/^(button|checkbox|radio|range|color|file)$/.test(a.type||"")||a.isContentEditable)) return;
+  e.preventDefault(); e.stopPropagation(); if(!e.repeat) marcar();
+},true);
+const marcasDe=rid=>{ try{ return JSON.parse(localStorage.getItem(CHAVE_MARCAS+rid))||[] }catch{ return [] } };
+const ICM=`<svg width="10" height="12" viewBox="0 0 12 14" aria-hidden="true"><path d="M2 13V1.5h7.5l-1.8 2.8 1.8 2.8H2" fill="currentColor" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg>`;
+function pintarMarcas(box,g,video){
+  const ms=((g&&g.marcas)||[]).filter(t=>!g.dur||t<=g.dur+1); box.hidden=!ms.length;
+  box.innerHTML=ms.length?`<span class="rot-m">Marcas</span>`+ms.map(t=>`<button data-t="${t}" title="Ir para ${mmss(Math.floor(t))} (começa 2 s antes)">${ICM}${mmss(Math.floor(t))}</button>`).join(""):"";
+  box.onclick=e=>{ const b=e.target.closest("[data-t]"); if(!b) return; const v=video(), alvo=Math.max(0,+b.dataset.t-2);
+    if(v.readyState<1||v.duration===Infinity){ v.dataset.alvo=alvo; return }
+    v.currentTime=Math.min(alvo,Math.max(0,v.duration-0.5)); v.play().catch(()=>{}) };
+}
 async function salvarGravacao(r){
   if(rec===r) rec=null;
   clearInterval(r.timer); clearInterval(r.nivel); $("prevVideo").srcObject=null; if(r.prevTrack) r.prevTrack.stop(); pintarPrevia();
@@ -2616,8 +2663,8 @@ async function salvarGravacao(r){
   if(pedacos.some(x=>!x)){ aviso("Não consegui montar o vídeo agora. Ele continua guardado no navegador e volta sozinho quando o app abrir de novo",null,15000); if(r.soltar) r.soltar(); return }
   const blob=new Blob(pedacos.filter(Boolean),{type:(r.mr.mimeType||"video/webm").split(";")[0]});
   if(!blob.size){ aviso("A gravação ficou vazia e não foi salva"); await r.pend; partesTira(r.rid).catch(()=>{}); if(r.soltar) r.soltar(); return }
-  const noBanco=await guardarVideo(blob,r.pid,{criado:r.inicio,dur:Math.round((Date.now()-r.inicio)/1000),som:r.comSom});
-  await r.pend; if(noBanco) await partesTira(r.rid).catch(()=>{});
+  const noBanco=await guardarVideo(blob,r.pid,{criado:r.inicio,dur:Math.round((Date.now()-r.inicio)/1000),som:r.comSom,...(r.marcas.length?{marcas:r.marcas.slice()}:{})});
+  await r.pend; if(noBanco){ await partesTira(r.rid).catch(()=>{}); localStorage.removeItem(CHAVE_MARCAS+r.rid) }
   if(r.soltar) r.soltar();
 }
 async function guardarVideo(blob,pid,info){
@@ -2670,8 +2717,9 @@ async function recuperarPartes(){
         const ps=grupos[rid].sort((a,b)=>a.seq-b.seq);
         if(ps[0].seq!==0) return;
         const blob=new Blob(ps.map(x=>x.blob),{type:"video/webm"});
-        const ok=await guardarVideo(blob,ps[0].pid,{criado:ps[0].inicio,dur:ps.length,som:ps[0].som!==false,recuperada:true});
-        if(ok) await partesTira(rid);
+        const ms=marcasDe(rid);
+        const ok=await guardarVideo(blob,ps[0].pid,{criado:ps[0].inicio,dur:ps.length,som:ps[0].som!==false,recuperada:true,...(ms.length?{marcas:ms}:{})});
+        if(ok){ await partesTira(rid); localStorage.removeItem(CHAVE_MARCAS+rid) }
       };
       if(navigator.locks) await navigator.locks.request("pedidos-rec-"+rid,{ifAvailable:true},l=>l?recuperar():null);
       else await recuperar();

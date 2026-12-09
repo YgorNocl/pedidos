@@ -15,6 +15,7 @@ Lista de pedidos pessoal num **único arquivo HTML**: não tem servidor, nem ins
   - Grava a tela inteira, o áudio do sistema e o microfone.
   - Aplica redução de ruído no microfone e cancelamento de eco das chamadas.
   - A gravação pode ser feita a qualquer momento e depois arrastada para um pedido.
+  - **Marcas:** durante a gravação, o botão Marcar (ou a tecla M, com o Pedidos em foco e fora de campo de texto) marca o momento. No replay, as marcas viram botões que pulam para 2 s antes; na edição aparecem como traços na trilha e acompanham o corte.
   - Leve: a prévia usa uma cópia pequena da tela (480 px, 5 quadros/s), e o vídeo vai para o disco a cada segundo em vez de ficar na memória. A qualidade da gravação não muda.
 - **Botão direito em qualquer pedido:** abrir, mudar status, mudar entrega, duplicar ou excluir (com Desfazer).
 - **Outros:** lembretes do Windows, resumo da semana para colar no Teams ou no e-mail, temas claro e escuro.
